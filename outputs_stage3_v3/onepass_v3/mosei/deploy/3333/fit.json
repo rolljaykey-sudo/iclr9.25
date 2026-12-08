@@ -1,0 +1,98 @@
+{
+  "elapsed_seconds": 17076.526469361037,
+  "ema_decay": {
+    "M": 0.997290771784482,
+    "T": 0.997290771784482
+  },
+  "history": [
+    {
+      "effective_00": 1614,
+      "epoch": 1,
+      "loss": 0.4763312423096325,
+      "optimizer_steps": {
+        "M": 511,
+        "T": 511
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1648,
+      "epoch": 2,
+      "loss": 0.41036921460284154,
+      "optimizer_steps": {
+        "M": 1022,
+        "T": 1022
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1749,
+      "epoch": 3,
+      "loss": 0.3914274199948246,
+      "optimizer_steps": {
+        "M": 1533,
+        "T": 1533
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1604,
+      "epoch": 4,
+      "loss": 0.37584615140901423,
+      "optimizer_steps": {
+        "M": 2044,
+        "T": 2044
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1662,
+      "epoch": 5,
+      "loss": 0.2374251572049914,
+      "optimizer_steps": {
+        "M": 2555,
+        "T": 2044
+      },
+      "phase": "multimodal",
+      "rows": 16326
+    }
+  ],
+  "identity": {
+    "clocks": [
+      4,
+      5
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosei",
+    "fit": "6056a1cfa8d9089cd98af6073faeb22bafd25f579347c11a578c35ced0046175",
+    "held": null,
+    "index": 3333,
+    "kind": "deploy",
+    "seed": 3333,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 5,
+  "k_t": 4,
+  "n_fit": 16326,
+  "n_stop": 0,
+  "peak_allocated_bytes": 15217874432,
+  "peak_reserved_bytes": 15504244736,
+  "scheduler_horizon_steps": {
+    "M": 3066,
+    "T": 2555
+  },
+  "sha256": {
+    "checkpoint.pt": "da52b97b3afa00ccb605af6e94ebcccd3e87e57ab16dfa86d312035a22aacc3b",
+    "valid.npz": "fde1116df0968f39932d00f272b1977147d7baacebeb5639ca179873077e22b7"
+  },
+  "training_gpu_hours": 4.74347957482251,
+  "warmup_steps": {
+    "M": 184,
+    "T": 154
+  }
+}

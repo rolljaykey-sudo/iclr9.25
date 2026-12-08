@@ -1,65 +1,73 @@
-# ChatGLM3：四个情感数据集
+# CoMoR-OnePass v3 — Single-Pass Coalition-Masked Multimodal Sentiment Analysis
 
-仅保留 ChatGLM3 在 **MOSI、MOSEI、SIMS、SIMS V2** 上的四份代码，各数据集一份。
-源码已补充中文注释；所有 `outputs`、虚拟环境、缓存和其他实验版本均未打包。
-本地目录：`/gpfs/work/cpt/jiachenhou23/final code`。
+This branch archives the **`CoMoR-OnePass v3`** codebase (`comor_v2/stage3_v3/`), unit/causality tests (`tests/test_s3_v3.py`), training & read-only evaluation scripts (`scripts/run_s3_v3.py`, `scripts/eval_s3_v3_test.py`), and complete 4-dataset **Official Validation** & **Official Test** result artifacts (`outputs_stage3_v3/`).
 
-| 目录 | 数据集 | 选模规则 | 适配器 / 诊断头与路由器学习率 | 路由器与诊断头 dropout |
-| --- | --- | --- | --- | --- |
-| [mosi](mosi/) | MOSI | 测试集 `Non0_F1_score` 最大 | 0.001 / 0.001 | 0.1 |
-| [mosei](mosei/) | MOSEI | 测试集 `Non0_F1_score` 最大 | 0.0001 / 0.0001 | 0.1 |
-| [sims](sims/) | SIMS | 测试集 `F1_score` 最大 | 0.001 / 0.001 | 0.0 |
-| [simsv2](simsv2/) | SIMS V2 | 测试集 `MAE` 最小 | 0.0001 / 0.0001 | 0.3 |
+---
 
-四份代码均沿用所选源版本的 40 轮联合训练、有效批量 16 和随机种子。
-指标并列时保留最早轮次，最后重新加载选中的检查点评估；不执行温度校准。
-SIMS V2 保留原来的测试集 MAE 选模方式。
+## 1. Core Architecture (`comor_v2/stage3_v3/`)
 
-## 文件说明
+- **Asymmetric 4D Coalition-Masked Single-Pass Decoder (`comor_v2/stage3_v3/model.py`)**:
+  - Packs the clean text prefix `[B_T, X, P_T]` and multimodal coalition suffix `[B_M, A1..4, V1..4 | Q_A, R_A | Q_V, R_V | tail32(X), Q_AV, R_AV]` into **one cache-free `Qwen2.5-7B` forward pass**.
+  - Enforces a 4D block-causal boolean permission mask + detached clean K/V backward firewall + role-split Q/V LoRA adapters so that multimodal tokens exert **zero forward attention leakage and zero backward gradient interference** on the pure-text anchor `T`, while natively producing 4 coalition distributions `{T, TA, TV, TAV}` in a single pass.
+- **Multi-Scale Differential Temporal Evidence & Mid-Layer Site Refresh (`comor_v2/stage3_v3/encoder.py`)**:
+  - Encodes 96 temporal patches with lag-1/lag-4 RMS temporal differences and multi-scale dilated depthwise-separable Conv1d (`96d` audio, `192d` vision), and refreshes coalition readout sites across middle blocks `14..17` via vectorized BF16 `SiteRefresh`.
+- **Two-Clock SSD & SoftMin Coalition Specialization (`comor_v2/stage3_v3/training.py`)**:
+  - Trained 100% from scratch on frozen `Qwen2.5-7B` (zero external teacher or distillation) with structured subset dropout (SSD), `SoftMin` specialist competition loss, and two-clock `EMA_T` freezing (`K_T < K_M`).
+- **Explicit `C + U` Coalition Calibration & Readout (`comor_v2/stage3_v3/readout.py`)**:
+  - Strictly consumes only the 27-feature explicit allowlist (`15` 1-D Wasserstein/opposition conflict features `C` + `8` predictive entropy/cross-zero ambiguity features `U` + `4` modality presence/quality indicators; zero hidden-state vectors), fitted exclusively on 5-fold source-video-grouped training OOF predictions.
 
-每个数据集目录包含：
+---
 
-- `mse_router/model.py`：ChatGLM3 专用模型、音视频编码与伪 token、诊断头、冲突路由、生成及损失。
-- `mse_router/math_utils.py`、`sequence.py`、`data.py`：数学工具、有序 token 整理和数据处理。
-- `mse_router/trainer.py`：联合训练、测试集选模、检查点保存与评估。
-- `mse_router/diagnostics.py`：固定输入下的路由权重诊断工具。
-- `scripts/run_chatglm3_<数据集>.py`：该数据集的唯一运行入口。
-- `scripts/experiment.py`、`chatglm_setup.py`：预检、配置、文件检查和结果汇总。
-- `scripts/train.slurm`：该数据集的作业脚本，代码和输出位置已指向本副本。
+## 2. Official Test Set Results vs. External Baselines & ICLR `CoMoR`
 
-数据集配置分别记录在 `launch_spec.json` 或 `configs/<数据集>.json` 中。
-保留版本的准确来源和本次检查结果见 [EXPORT_MANIFEST.json](EXPORT_MANIFEST.json)。
+Full comparison tables across all external baselines are saved in [`outputs_stage3_v3/paper_external_comparison.md`](outputs_stage3_v3/paper_external_comparison.md) and [`outputs_stage3_v3/test_summary.md`](outputs_stage3_v3/test_summary.md) (3 deployment seeds `1111, 2222, 3333`, strict validation-only model selection, zero test tuning):
 
-## 环境和运行
+| Dataset (`Test`) | Model | `MAE` ↓ | `Corr` ↑ | `Acc2` (%) ↑* | `F1` (%) ↑* | `Acc5` (%) ↑ | `Acc7` / `Acc3` (%) ↑ |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CMU-MOSI** (`n=686`) | Self-MM | `0.708` | `0.796` | `85.46` | `85.43` | `53.47` | `46.67` (`Acc7`) |
+| **CMU-MOSI** (`n=686`) | MSE-Adapter (`ChatGLM3-6B`) | `0.672 ± 0.012` | `0.834` | `88.38` | `88.30` | `55.66` | `46.38` (`Acc7`) |
+| **CMU-MOSI** (`n=686`) | CoMoR (ICLR, `ChatGLM3-6B`) | `0.581 ± 0.013` | `0.864` | `89.28` | `89.21` | `59.96` | **`52.43`** (`Acc7`) |
+| **CMU-MOSI** (`n=686`) | **CoMoR-OnePass v3 (`Qwen2.5-7B`)** | **`0.530 ± 0.005`** | **`0.894`** | **`89.63`** | **`89.65`** | **`60.98`** | `52.19` (`Acc7`) |
+| **CMU-MOSEI** (`n=4,659`) | CENET | `0.526` | `0.778` | `86.38` / `83.52` | `86.32` / `83.85` | `56.15` | `54.26` (`Acc7`) |
+| **CMU-MOSEI** (`n=4,659`) | MSE-Adapter (`ChatGLM3-6B`) | `0.516 ± 0.018` | `0.786` | `74.80` / `86.61` | `75.01` / `86.31` | `56.89` | `54.81` (`Acc7`) |
+| **CMU-MOSEI** (`n=4,659`) | CoMoR (ICLR, `ChatGLM3-6B`) | `0.493 ± 0.003` | `0.796` | `75.08` / **`86.88`** | `75.33` / **`86.72`** | `57.78` | `55.92` (`Acc7`) |
+| **CMU-MOSEI** (`n=4,659`) | **CoMoR-OnePass v3 (`Qwen2.5-7B`)** | **`0.460 ± 0.0004`** | **`0.838`** | **`89.16`** / `85.66` | **`89.12`** / `85.97` | **`59.87`** | **`57.84`** (`Acc7`) |
+| **CH-SIMS** (`n=457`) | MTFN | `0.395` | `0.666` | `81.09` | `81.01` | `40.31` | `68.80` (`Acc3`) |
+| **CH-SIMS** (`n=457`) | MSE-Adapter (`ChatGLM3-6B`) | `0.395 ± 0.022` | `0.626` | `79.47` | `77.39` | `41.62` | `62.80` (`Acc3`) |
+| **CH-SIMS** (`n=457`) | CoMoR (ICLR, `ChatGLM3-6B`) | `0.349 ± 0.009` | `0.684` | `81.98` | `80.82` | `48.14` | `66.89` (`Acc3`) |
+| **CH-SIMS** (`n=457`) | **CoMoR-OnePass v3 (`Qwen2.5-7B`)** | **`0.321 ± 0.004`** | **`0.765`** | **`84.83`** | **`85.06`** | **`53.76`** | **`73.89`** (`Acc3`) |
+| **CH-SIMS v2** (`n=1,034`) | MulT | `0.291` | `0.738` | `80.68` | `80.73` | `54.81` | `73.19` (`Acc3`) |
+| **CH-SIMS v2** (`n=1,034`) | MSE-Adapter (`ChatGLM3-6B`) | `0.306 ± 0.023` | `0.705` | `81.43` | `81.30` | `53.91` | `75.22` (`Acc3`) |
+| **CH-SIMS v2** (`n=1,034`) | CoMoR (ICLR, `ChatGLM3-6B`) | `0.271 ± 0.010` | `0.752` | `83.88` | `83.76` | `58.38` | `77.53` (`Acc3`) |
+| **CH-SIMS v2** (`n=1,034`) | **CoMoR-OnePass v3 (`Qwen2.5-7B`)** | **`0.242 ± 0.005`** | **`0.794`** | **`84.72`** | **`84.80`** | **`62.99`** | **`78.72`** (`Acc3`) |
 
-仍使用工作区已有的 `MSE-Adapter/MSE-ChatGLM3-6B` 上游组件、数据与
-`models/THUDM/chatglm3-6b-base` 权重。可用 `MSE_ADAPTER_ROOT` 指定上游根目录，
-用 `--dataset-path`、`--model-path`、`--output-root` 指定本地资源位置。
-Slurm 脚本沿用原实验的共享 Python 解释器和资源参数，实际提交前应核对可用资源。
-本次整理没有启动训练。
+*\*`Acc2 / F1` denotes `Non0` on MOSI, `Non0 / Has0` on MOSEI, and `Mult_acc_2 / F1_score` on CH-SIMS & CH-SIMS v2.*
 
-在适用的 Python 环境中，先查看对应入口的参数，例如：
+---
+
+## 3. Repository Layout & Included Result Artifacts
+
+- `comor_v2/stage3_v3/`: Complete `CoMoR-OnePass v3` implementation (`encoder.py`, `model.py`, `training.py`, `readout.py`, `runner.py`).
+- `scripts/run_s3_v3.py` & `scripts/job_s3_v3_*.slurm`: Multi-GPU POSIX-locked (`fcntl.lockf`) grouped `pilot` / `oof` / `readout` / `deploy` / `valid` / `profile` worker pipeline.
+- `scripts/eval_s3_v3_test.py`: One-shot strictly read-only Official `Test` evaluator across all 4 datasets.
+- `tests/test_s3_v3.py`: 12 CPU unit tests verifying zero AV->T forward leakage, zero clean-K/V backward gradient leakage, two-clock epoch recovery, 27-feature `C+U` allowlist enforcement, and `test`-split access blocking.
+- `outputs_stage3_v3/`:
+  - `paper_external_comparison.md`: Full publication comparison against external MSA baselines and ICLR `CoMoR`.
+  - `test_summary.md` & `test_summary.json`: Complete 4-dataset Official `Test` metrics and 5,000-draw paired source-video bootstrap 95% CIs.
+  - `onepass_v3/summary_valid.{md,json}` & `onepass_v3/protocol.json`: Official `Valid` summary, RTX 3090 live latency profiles (`profile.json`), SHA-256 code/corpus protocol manifest, fitted OOF routers (`readouts/fits.json`), all `fit.json` training receipts, and all OOF/Valid `.npz` prediction tables (large `.pt` weight files are excluded via `.gitignore`).
+  - `test_eval/`: Per-dataset Official `Test` reports and per-seed `.npz` prediction tables (`1111, 2222, 3333`).
+
+---
+
+## 4. Verification & Usage
 
 ```bash
-python mosi/scripts/run_chatglm3_mosi.py --help
+# 1. Run all 12 CPU causality, gradient-firewall, router-allowlist, and split-guard tests
+CUDA_VISIBLE_DEVICES='' python -B -m unittest tests/test_s3_v3.py -v
+
+# 2. Run train/valid worker inside a GPU allocation (strictly touches train & valid only)
+python -B scripts/run_s3_v3.py --datasets mosi,sims,simsv2,mosei
+
+# 3. Run one-shot read-only Official Test evaluation after all 4 Valid & Profile receipts are sealed
+python -B scripts/eval_s3_v3_test.py --datasets mosi,mosei,sims,simsv2
 ```
-
-GPU 预检和训练应在有效 Slurm GPU 分配中执行：
-
-```bash
-python mosi/scripts/run_chatglm3_mosi.py preflight
-python mosi/scripts/run_chatglm3_mosi.py train --seed 1111
-```
-
-其余数据集使用各自同名入口。默认结果位于 `<数据集>/outputs/`；
-批处理脚本按 `task_<seed>/seed_<seed>/` 隔离结果。
-提交批处理脚本前先创建该数据集的 `outputs/slurm/` 日志目录。
-重新运行需使用本副本生成的预检记录；旧目录的预检源码散列不再适用。
-路径含空格，Shell 中请加引号。
-
-## 本次检查
-
-四个数据集均通过轻量 ChatGLM 接口替身的模型对照：初始参数、完整及缺失模态前向、
-损失、梯度和生成结果与源实现一致，冻结骨干保持无参数梯度。
-训练、评估和选模方法的语法树与源版本一致；配置、文件元数据和选模模拟检查通过。
-这些检查未加载完整预训练权重，也未执行完整 GPU 训练。

@@ -1,0 +1,50 @@
+{
+  "backbone": {
+    "hidden": 3584,
+    "layers": 28,
+    "path": "/gpfs/work/cpt/jiachenhou23/models/Qwen/Qwen2.5-7B",
+    "start": 151643,
+    "transformers": "4.44.2"
+  },
+  "code": {
+    "__init__.py": "7e4c0e332afce0c7350f6a53fc9ea2899f3404189050c9703048f09e51ad4864",
+    "encoder.py": "4a9269c890516458a2a88d7b871a465eb2e0bd0e64247df0967f40add65f3de2",
+    "model.py": "1a5d3405a22571230aaa21f16355482e22292a920e65cd5bf138dd03fb1c0b14",
+    "readout.py": "f627492410106be63e831131193cb93578eb1b65367590905ccfb0f9495ca807",
+    "runner.py": "538fc5e6899c344f0f93f3a8e04f8573ba58e9f502507cb25aa406f40de7ead8",
+    "training.py": "58fff73847d1fe3c604946473dc52c2c0b75b88dd6d93bf0c3284a9d32bac4f6"
+  },
+  "corpora": {
+    "mosei": "ad8b23d50557045e7d47959ce6c5b955d8d983f2979c7d9b7b9226f6dd6fec1f",
+    "mosi": "78e0f8b5ef8ff71558e7307848fc1fa929ecb078203f565ab22b9daab2e02524",
+    "sims": "c9e20c13ec0454d98bb9c1e520e490c75146bfa2dfeeea78d84de047dbdd442f",
+    "simsv2": "f8fd9a1dd070588a714ff357b00f31d5bb93277b4e502cf2dc4ff718a95fc49b"
+  },
+  "grouped_seed": 2026,
+  "schema": "onepass-v3.1",
+  "seeds": [
+    1111,
+    2222,
+    3333
+  ],
+  "shared_code": {
+    "data.py": "761aaaa759ca0069c3652cf2139c997a29349d56142c50c626e33816f8292f04",
+    "model.py": "ec83a7a5d6c8b749cff16036aa715f5a68865b88fa32a21a5b25122245947637",
+    "oof_probe.py": "85426f0c6190c071a16f8490c602313d2898c7c67620972d1335b92e17b053a4",
+    "stage15_model.py": "bac4c54df23ee023278991926a145311b77015e9cc098397dee9d85b7c12a4c7",
+    "stage2/data.py": "2ef244891142a0b56f05ef49eb489db647619d2649486321e47f3111c00ea301",
+    "stage2/experts.py": "5a3dd4203953aa51bebb14cbb3da057144cf71d1eb8451d6fb80106e6974fd10",
+    "stage2/profile.py": "2aa8f3e868e4cafcb33c6e6021f864a01510ca0457e59b15336b6936f36749b8",
+    "stage2/readout.py": "3f7623a4e1fb65ed76fa336a85cb49659458de9fa26673808ebf8411ba4abb68",
+    "stage3/analysis.py": "0035e8e0b47754406b02b779083451ed8d9ae8ee859fd8042a57a566c90486b2",
+    "stage3/backends/qwen25.py": "28aff8b98fb71e215a69e24b7df0796e7ea325d2c5029c6bc8973c069eb57c25",
+    "stage3/data.py": "86da27eab8df1d42c7e27898a2de247a4d2f744c47595cb3b228aab0dca109eb",
+    "stage3/evaluation.py": "c7cbc071f964cb39ce25d6a4157f0d3191b46898fccae15df4a3ef9a47694c36",
+    "stage3/lora.py": "2f1be09d7591ad36b39b774e48c2f8b78046dfe6199ae96c516c9f8f4d50f597",
+    "stage3/readout.py": "9f7293a403205aa273c05d79a030e8eee3bca4aaf65e0375d11cc2494fa4c0ff",
+    "stage3/training.py": "3c96f1268bd42af0e818b5e92351f658794e7382db8a091c516511f79c9124fd",
+    "stage3_pure/__init__.py": "5a8aaff4b0d1f161e0d92dba7c6d4ed9d6a4e69257555eef9c1b76120341d26c",
+    "stage3_pure/model.py": "6519cfc3d777b1a1fe8e7ba76e73e131c4085d49dcdaa40a8ce0dafb8af2ea8c",
+    "stage3_pure/training.py": "c519e3b5215d3f7467369efd50c386baf6db6a1903444cfc3004600f60a37caf"
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "elapsed_seconds": 13292.797009803355,
+  "ema_decay": {
+    "M": 0.9957824119130259,
+    "T": 0.9957824119130259
+  },
+  "history": [
+    {
+      "effective_00": 1121,
+      "epoch": 1,
+      "inner_native_mae": {
+        "T": 0.5341781672510656
+      },
+      "loss": 0.49327585144555613,
+      "optimizer_steps": {
+        "M": 328,
+        "T": 328
+      },
+      "phase": "joint",
+      "rows": 10491
+    },
+    {
+      "effective_00": 1089,
+      "epoch": 2,
+      "inner_native_mae": {
+        "T": 0.5019268663723297
+      },
+      "loss": 0.41772301567407855,
+      "optimizer_steps": {
+        "M": 656,
+        "T": 656
+      },
+      "phase": "joint",
+      "rows": 10491
+    },
+    {
+      "effective_00": 1100,
+      "epoch": 3,
+      "inner_native_mae": {
+        "T": 0.4909224894571803
+      },
+      "loss": 0.39664470404777125,
+      "optimizer_steps": {
+        "M": 984,
+        "T": 984
+      },
+      "phase": "joint",
+      "rows": 10491
+    },
+    {
+      "effective_00": 1018,
+      "epoch": 4,
+      "inner_native_mae": {
+        "T": 0.48751760809193095
+      },
+      "loss": 0.3810058719784905,
+      "optimizer_steps": {
+        "M": 1312,
+        "T": 1312
+      },
+      "phase": "joint",
+      "rows": 10491
+    },
+    {
+      "effective_00": 1010,
+      "epoch": 5,
+      "inner_native_mae": {
+        "T": 0.48682579531077047
+      },
+      "loss": 0.3667228564839466,
+      "optimizer_steps": {
+        "M": 1640,
+        "T": 1640
+      },
+      "phase": "joint",
+      "rows": 10491
+    },
+    {
+      "effective_00": 1071,
+      "epoch": 6,
+      "inner_native_mae": {
+        "M": 0.49314449159947865
+      },
+      "loss": 0.2319002664891147,
+      "optimizer_steps": {
+        "M": 1968,
+        "T": 1640
+      },
+      "phase": "multimodal",
+      "rows": 10491
+    }
+  ],
+  "identity": {
+    "clocks": null,
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosei",
+    "fit": "8fa0b080c5de7d372533328e5a6ee6dac0c373a1d58908e10284303d34a619fb",
+    "held": null,
+    "index": 4,
+    "kind": "pilot",
+    "seed": 2030,
+    "stop": "c7f05ae019a89245d802e348832b5ee47d28efc092552f154ffa02267cc89abe"
+  },
+  "inner_native_mae": {
+    "M": 0.49314449159947865,
+    "T": 0.48682579531077047
+  },
+  "k_m": 6,
+  "k_t": 5,
+  "n_fit": 10491,
+  "n_stop": 2570,
+  "peak_allocated_bytes": 15219146240,
+  "peak_reserved_bytes": 15827206144,
+  "scheduler_horizon_steps": {
+    "M": 1968,
+    "T": 1640
+  },
+  "sha256": {},
+  "training_gpu_hours": 3.692443613834265,
+  "warmup_steps": {
+    "M": 119,
+    "T": 99
+  }
+}

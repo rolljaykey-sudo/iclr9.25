@@ -1,0 +1,131 @@
+{
+  "elapsed_seconds": 2100.017387405038,
+  "ema_decay": {
+    "M": 0.9830308800891736,
+    "T": 0.9830308800891736
+  },
+  "history": [
+    {
+      "effective_00": 135,
+      "epoch": 1,
+      "loss": 0.6348349779751442,
+      "optimizer_steps": {
+        "M": 81,
+        "T": 81
+      },
+      "phase": "joint",
+      "rows": 1284
+    },
+    {
+      "effective_00": 138,
+      "epoch": 2,
+      "loss": 0.5058046275303,
+      "optimizer_steps": {
+        "M": 162,
+        "T": 162
+      },
+      "phase": "joint",
+      "rows": 1284
+    },
+    {
+      "effective_00": 131,
+      "epoch": 3,
+      "loss": 0.4439419288408719,
+      "optimizer_steps": {
+        "M": 243,
+        "T": 243
+      },
+      "phase": "joint",
+      "rows": 1284
+    },
+    {
+      "effective_00": 112,
+      "epoch": 4,
+      "loss": 0.4024428028926671,
+      "optimizer_steps": {
+        "M": 324,
+        "T": 324
+      },
+      "phase": "joint",
+      "rows": 1284
+    },
+    {
+      "effective_00": 134,
+      "epoch": 5,
+      "loss": 0.3802985624175205,
+      "optimizer_steps": {
+        "M": 405,
+        "T": 405
+      },
+      "phase": "joint",
+      "rows": 1284
+    },
+    {
+      "effective_00": 131,
+      "epoch": 6,
+      "loss": 0.3610502085953115,
+      "optimizer_steps": {
+        "M": 486,
+        "T": 486
+      },
+      "phase": "joint",
+      "rows": 1284
+    },
+    {
+      "effective_00": 121,
+      "epoch": 7,
+      "loss": 0.22486868229146315,
+      "optimizer_steps": {
+        "M": 567,
+        "T": 486
+      },
+      "phase": "multimodal",
+      "rows": 1284
+    },
+    {
+      "effective_00": 137,
+      "epoch": 8,
+      "loss": 0.21246562297006263,
+      "optimizer_steps": {
+        "M": 648,
+        "T": 486
+      },
+      "phase": "multimodal",
+      "rows": 1284
+    }
+  ],
+  "identity": {
+    "clocks": [
+      6,
+      8
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "221f490e2a7a150b225335c1e2e7230604441ab108536f146704225d106c3b83",
+    "held": null,
+    "index": 1111,
+    "kind": "deploy",
+    "seed": 1111,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 8,
+  "k_t": 6,
+  "n_fit": 1284,
+  "n_stop": 0,
+  "peak_allocated_bytes": 15213913600,
+  "peak_reserved_bytes": 15359541248,
+  "scheduler_horizon_steps": {
+    "M": 972,
+    "T": 486
+  },
+  "sha256": {
+    "checkpoint.pt": "8e871c32120ad4053b409df89c0fa1760384ff3a85fd5a289c211b0609c44764",
+    "valid.npz": "5595999f48160193794a6b4bcd191fbb3f913c920d21e4694384b69a5c36afb1"
+  },
+  "training_gpu_hours": 0.5833381631680661,
+  "warmup_steps": {
+    "M": 59,
+    "T": 30
+  }
+}

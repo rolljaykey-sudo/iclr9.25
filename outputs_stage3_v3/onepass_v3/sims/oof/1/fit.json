@@ -1,0 +1,163 @@
+{
+  "elapsed_seconds": 2390.6708571780473,
+  "ema_decay": {
+    "M": 0.9801092610890979,
+    "T": 0.9801092610890979
+  },
+  "history": [
+    {
+      "effective_00": 117,
+      "epoch": 1,
+      "loss": 1.1738262494695688,
+      "optimizer_steps": {
+        "M": 69,
+        "T": 69
+      },
+      "phase": "joint",
+      "rows": 1094
+    },
+    {
+      "effective_00": 116,
+      "epoch": 2,
+      "loss": 1.02361925096137,
+      "optimizer_steps": {
+        "M": 138,
+        "T": 138
+      },
+      "phase": "joint",
+      "rows": 1094
+    },
+    {
+      "effective_00": 102,
+      "epoch": 3,
+      "loss": 0.9204985660652356,
+      "optimizer_steps": {
+        "M": 207,
+        "T": 207
+      },
+      "phase": "joint",
+      "rows": 1094
+    },
+    {
+      "effective_00": 119,
+      "epoch": 4,
+      "loss": 0.8546387950942547,
+      "optimizer_steps": {
+        "M": 276,
+        "T": 276
+      },
+      "phase": "joint",
+      "rows": 1094
+    },
+    {
+      "effective_00": 91,
+      "epoch": 5,
+      "loss": 0.7769932410453312,
+      "optimizer_steps": {
+        "M": 345,
+        "T": 345
+      },
+      "phase": "joint",
+      "rows": 1094
+    },
+    {
+      "effective_00": 97,
+      "epoch": 6,
+      "loss": 0.46101896701826695,
+      "optimizer_steps": {
+        "M": 414,
+        "T": 345
+      },
+      "phase": "multimodal",
+      "rows": 1094
+    },
+    {
+      "effective_00": 119,
+      "epoch": 7,
+      "loss": 0.40683752854083965,
+      "optimizer_steps": {
+        "M": 483,
+        "T": 345
+      },
+      "phase": "multimodal",
+      "rows": 1094
+    },
+    {
+      "effective_00": 94,
+      "epoch": 8,
+      "loss": 0.3723308191902023,
+      "optimizer_steps": {
+        "M": 552,
+        "T": 345
+      },
+      "phase": "multimodal",
+      "rows": 1094
+    },
+    {
+      "effective_00": 113,
+      "epoch": 9,
+      "loss": 0.3350130289765773,
+      "optimizer_steps": {
+        "M": 621,
+        "T": 345
+      },
+      "phase": "multimodal",
+      "rows": 1094
+    },
+    {
+      "effective_00": 98,
+      "epoch": 10,
+      "loss": 0.30275701324862364,
+      "optimizer_steps": {
+        "M": 690,
+        "T": 345
+      },
+      "phase": "multimodal",
+      "rows": 1094
+    },
+    {
+      "effective_00": 88,
+      "epoch": 11,
+      "loss": 0.28497458637523476,
+      "optimizer_steps": {
+        "M": 759,
+        "T": 345
+      },
+      "phase": "multimodal",
+      "rows": 1094
+    }
+  ],
+  "identity": {
+    "clocks": [
+      5,
+      11
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "aad5c07a01dd397b3f8e8a9a75a6da2d8a253aca4c725c121c5488aaead61430",
+    "held": "0e623e156bcbdaaacf75e96a0fc515f1ad8c1672a3d12b17f9df5fd3759f046f",
+    "index": 1,
+    "kind": "oof",
+    "seed": 12027,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 11,
+  "k_t": 5,
+  "n_fit": 1094,
+  "n_stop": 0,
+  "peak_allocated_bytes": 14992080384,
+  "peak_reserved_bytes": 15124660224,
+  "scheduler_horizon_steps": {
+    "M": 828,
+    "T": 414
+  },
+  "sha256": {
+    "held.npz": "0392413708d5095b5ab90f3e495bbcbd0f09618262e038564ef336627e9a7af4"
+  },
+  "training_gpu_hours": 0.6640752381050131,
+  "warmup_steps": {
+    "M": 50,
+    "T": 25
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "elapsed_seconds": 3354.9377215132117,
+  "ema_decay": {
+    "M": 0.9919257884083029,
+    "T": 0.9919257884083029
+  },
+  "history": [
+    {
+      "effective_00": 312,
+      "epoch": 1,
+      "loss": 1.0075974518284037,
+      "optimizer_steps": {
+        "M": 171,
+        "T": 171
+      },
+      "phase": "joint",
+      "rows": 2722
+    },
+    {
+      "effective_00": 283,
+      "epoch": 2,
+      "loss": 0.8379441416938019,
+      "optimizer_steps": {
+        "M": 342,
+        "T": 342
+      },
+      "phase": "joint",
+      "rows": 2722
+    },
+    {
+      "effective_00": 285,
+      "epoch": 3,
+      "loss": 0.7824191864495064,
+      "optimizer_steps": {
+        "M": 513,
+        "T": 513
+      },
+      "phase": "joint",
+      "rows": 2722
+    },
+    {
+      "effective_00": 281,
+      "epoch": 4,
+      "loss": 0.4776930410926785,
+      "optimizer_steps": {
+        "M": 684,
+        "T": 513
+      },
+      "phase": "multimodal",
+      "rows": 2722
+    },
+    {
+      "effective_00": 289,
+      "epoch": 5,
+      "loss": 0.45264516422671486,
+      "optimizer_steps": {
+        "M": 855,
+        "T": 513
+      },
+      "phase": "multimodal",
+      "rows": 2722
+    },
+    {
+      "effective_00": 269,
+      "epoch": 6,
+      "loss": 0.4152432212949587,
+      "optimizer_steps": {
+        "M": 1026,
+        "T": 513
+      },
+      "phase": "multimodal",
+      "rows": 2722
+    }
+  ],
+  "identity": {
+    "clocks": [
+      3,
+      6
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "simsv2",
+    "fit": "e1d53516fa939f0fd7de7572f07ac885ac59884d5fc7c0b588ea1c40a7170d83",
+    "held": null,
+    "index": 2222,
+    "kind": "deploy",
+    "seed": 2222,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 6,
+  "k_t": 3,
+  "n_fit": 2722,
+  "n_stop": 0,
+  "peak_allocated_bytes": 14981628416,
+  "peak_reserved_bytes": 15099494400,
+  "scheduler_horizon_steps": {
+    "M": 2052,
+    "T": 1026
+  },
+  "sha256": {
+    "checkpoint.pt": "4c7334ac456208373d2a58aef94089b3368361a285e5704cf4e6a0c286371844",
+    "valid.npz": "c08e1026038d805a093b1bb2e5c1a21d0a82b3a0d401d5f67a5a6651155fcc78"
+  },
+  "training_gpu_hours": 0.931927144864781,
+  "warmup_steps": {
+    "M": 124,
+    "T": 62
+  }
+}

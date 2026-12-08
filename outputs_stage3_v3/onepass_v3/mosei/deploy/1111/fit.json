@@ -1,0 +1,98 @@
+{
+  "elapsed_seconds": 16531.727787211537,
+  "ema_decay": {
+    "M": 0.997290771784482,
+    "T": 0.997290771784482
+  },
+  "history": [
+    {
+      "effective_00": 1679,
+      "epoch": 1,
+      "loss": 0.47286111354448185,
+      "optimizer_steps": {
+        "M": 511,
+        "T": 511
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1610,
+      "epoch": 2,
+      "loss": 0.40831212557940805,
+      "optimizer_steps": {
+        "M": 1022,
+        "T": 1022
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1673,
+      "epoch": 3,
+      "loss": 0.39063014991834266,
+      "optimizer_steps": {
+        "M": 1533,
+        "T": 1533
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1622,
+      "epoch": 4,
+      "loss": 0.3754888107879451,
+      "optimizer_steps": {
+        "M": 2044,
+        "T": 2044
+      },
+      "phase": "joint",
+      "rows": 16326
+    },
+    {
+      "effective_00": 1619,
+      "epoch": 5,
+      "loss": 0.23694159749096244,
+      "optimizer_steps": {
+        "M": 2555,
+        "T": 2044
+      },
+      "phase": "multimodal",
+      "rows": 16326
+    }
+  ],
+  "identity": {
+    "clocks": [
+      4,
+      5
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosei",
+    "fit": "6056a1cfa8d9089cd98af6073faeb22bafd25f579347c11a578c35ced0046175",
+    "held": null,
+    "index": 1111,
+    "kind": "deploy",
+    "seed": 1111,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 5,
+  "k_t": 4,
+  "n_fit": 16326,
+  "n_stop": 0,
+  "peak_allocated_bytes": 15222255104,
+  "peak_reserved_bytes": 15386804224,
+  "scheduler_horizon_steps": {
+    "M": 3066,
+    "T": 2555
+  },
+  "sha256": {
+    "checkpoint.pt": "c3aa5d8825e465a5be30733fd9819f600f650ed0e69b8d4a709635da6b4ca13b",
+    "valid.npz": "cb41da0ebc82c4a7638f2c56a6114b86c3b00bcae289675e6073a656f9cad202"
+  },
+  "training_gpu_hours": 4.59214660755876,
+  "warmup_steps": {
+    "M": 184,
+    "T": 154
+  }
+}

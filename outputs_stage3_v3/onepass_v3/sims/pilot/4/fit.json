@@ -1,0 +1,208 @@
+{
+  "elapsed_seconds": 2282.6218295414,
+  "ema_decay": {
+    "M": 0.9751096507301538,
+    "T": 0.9751096507301538
+  },
+  "history": [
+    {
+      "effective_00": 91,
+      "epoch": 1,
+      "inner_native_mae": {
+        "T": 0.44134592665014444
+      },
+      "loss": 1.1953649119897323,
+      "optimizer_steps": {
+        "M": 55,
+        "T": 55
+      },
+      "phase": "joint",
+      "rows": 880
+    },
+    {
+      "effective_00": 90,
+      "epoch": 2,
+      "inner_native_mae": {
+        "T": 0.3946269554672418
+      },
+      "loss": 1.0194938150319186,
+      "optimizer_steps": {
+        "M": 110,
+        "T": 110
+      },
+      "phase": "joint",
+      "rows": 880
+    },
+    {
+      "effective_00": 106,
+      "epoch": 3,
+      "inner_native_mae": {
+        "T": 0.3780909838775794
+      },
+      "loss": 0.9246489954265681,
+      "optimizer_steps": {
+        "M": 165,
+        "T": 165
+      },
+      "phase": "joint",
+      "rows": 880
+    },
+    {
+      "effective_00": 106,
+      "epoch": 4,
+      "inner_native_mae": {
+        "T": 0.36794163569532057
+      },
+      "loss": 0.8736824489452623,
+      "optimizer_steps": {
+        "M": 220,
+        "T": 220
+      },
+      "phase": "joint",
+      "rows": 880
+    },
+    {
+      "effective_00": 83,
+      "epoch": 5,
+      "inner_native_mae": {
+        "T": 0.36063841958012843
+      },
+      "loss": 0.7977429028261792,
+      "optimizer_steps": {
+        "M": 275,
+        "T": 275
+      },
+      "phase": "joint",
+      "rows": 880
+    },
+    {
+      "effective_00": 92,
+      "epoch": 6,
+      "inner_native_mae": {
+        "T": 0.3584630011960312
+      },
+      "loss": 0.727520336617123,
+      "optimizer_steps": {
+        "M": 330,
+        "T": 330
+      },
+      "phase": "joint",
+      "rows": 880
+    },
+    {
+      "effective_00": 83,
+      "epoch": 7,
+      "inner_native_mae": {
+        "M": 0.3693345056151123
+      },
+      "loss": 0.4098555523224852,
+      "optimizer_steps": {
+        "M": 385,
+        "T": 330
+      },
+      "phase": "multimodal",
+      "rows": 880
+    },
+    {
+      "effective_00": 100,
+      "epoch": 8,
+      "inner_native_mae": {
+        "M": 0.3692023363568027
+      },
+      "loss": 0.37065531120381573,
+      "optimizer_steps": {
+        "M": 440,
+        "T": 330
+      },
+      "phase": "multimodal",
+      "rows": 880
+    },
+    {
+      "effective_00": 93,
+      "epoch": 9,
+      "inner_native_mae": {
+        "M": 0.36951597414358894
+      },
+      "loss": 0.3355064953931353,
+      "optimizer_steps": {
+        "M": 495,
+        "T": 330
+      },
+      "phase": "multimodal",
+      "rows": 880
+    },
+    {
+      "effective_00": 89,
+      "epoch": 10,
+      "inner_native_mae": {
+        "M": 0.37096384667538473
+      },
+      "loss": 0.31150392141531813,
+      "optimizer_steps": {
+        "M": 550,
+        "T": 330
+      },
+      "phase": "multimodal",
+      "rows": 880
+    },
+    {
+      "effective_00": 98,
+      "epoch": 11,
+      "inner_native_mae": {
+        "M": 0.37195351792579917
+      },
+      "loss": 0.28664004226977174,
+      "optimizer_steps": {
+        "M": 605,
+        "T": 330
+      },
+      "phase": "multimodal",
+      "rows": 880
+    },
+    {
+      "effective_00": 89,
+      "epoch": 12,
+      "inner_native_mae": {
+        "M": 0.3724899345600725
+      },
+      "loss": 0.27804820828817106,
+      "optimizer_steps": {
+        "M": 660,
+        "T": 330
+      },
+      "phase": "multimodal",
+      "rows": 880
+    }
+  ],
+  "identity": {
+    "clocks": null,
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "b9df0d63749b5ae208558e4a9886828ef730ca79275885a91653592b4815ec67",
+    "held": null,
+    "index": 4,
+    "kind": "pilot",
+    "seed": 2030,
+    "stop": "8c639d4b14c66ee4ecc4268c1c6e8cc635b95edb62380a5fd8243d0a93193a20"
+  },
+  "inner_native_mae": {
+    "M": 0.3692023363568027,
+    "T": 0.3584630011960312
+  },
+  "k_m": 8,
+  "k_t": 6,
+  "n_fit": 880,
+  "n_stop": 216,
+  "peak_allocated_bytes": 14990337024,
+  "peak_reserved_bytes": 15097397248,
+  "scheduler_horizon_steps": {
+    "M": 660,
+    "T": 330
+  },
+  "sha256": {},
+  "training_gpu_hours": 0.6340616193170556,
+  "warmup_steps": {
+    "M": 40,
+    "T": 20
+  }
+}

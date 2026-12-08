@@ -1,0 +1,75 @@
+{
+  "elapsed_seconds": 1298.0536210760474,
+  "ema_decay": {
+    "M": 0.9899320872513812,
+    "T": 0.9899320872513812
+  },
+  "history": [
+    {
+      "effective_00": 237,
+      "epoch": 1,
+      "loss": 1.0283088096515363,
+      "optimizer_steps": {
+        "M": 137,
+        "T": 137
+      },
+      "phase": "joint",
+      "rows": 2179
+    },
+    {
+      "effective_00": 213,
+      "epoch": 2,
+      "loss": 0.8515560230348788,
+      "optimizer_steps": {
+        "M": 274,
+        "T": 274
+      },
+      "phase": "joint",
+      "rows": 2179
+    },
+    {
+      "effective_00": 244,
+      "epoch": 3,
+      "loss": 0.5258643736446489,
+      "optimizer_steps": {
+        "M": 411,
+        "T": 274
+      },
+      "phase": "multimodal",
+      "rows": 2179
+    }
+  ],
+  "identity": {
+    "clocks": [
+      2,
+      3
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "simsv2",
+    "fit": "388c9fc2867d909960e52df918a9026b5d1f988e429d23a1bbfcb36d399110b9",
+    "held": "166573f673975f744a69a222700dba6a4ce01103561169021024dee0b02ae5dd",
+    "index": 2,
+    "kind": "oof",
+    "seed": 12028,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 3,
+  "k_t": 2,
+  "n_fit": 2179,
+  "n_stop": 0,
+  "peak_allocated_bytes": 14981372416,
+  "peak_reserved_bytes": 15086911488,
+  "scheduler_horizon_steps": {
+    "M": 1644,
+    "T": 822
+  },
+  "sha256": {
+    "held.npz": "1951bb3057cb56218d2cd5af2540b5406e2d366559079356f8169227e60c5de2"
+  },
+  "training_gpu_hours": 0.36057045029890206,
+  "warmup_steps": {
+    "M": 99,
+    "T": 50
+  }
+}

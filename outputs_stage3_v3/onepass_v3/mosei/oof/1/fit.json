@@ -1,0 +1,97 @@
+{
+  "elapsed_seconds": 13160.92503420636,
+  "ema_decay": {
+    "M": 0.9966162650127283,
+    "T": 0.9966162650127283
+  },
+  "history": [
+    {
+      "effective_00": 1265,
+      "epoch": 1,
+      "loss": 0.48032456264156503,
+      "optimizer_steps": {
+        "M": 409,
+        "T": 409
+      },
+      "phase": "joint",
+      "rows": 13061
+    },
+    {
+      "effective_00": 1331,
+      "epoch": 2,
+      "loss": 0.4117473589532929,
+      "optimizer_steps": {
+        "M": 818,
+        "T": 818
+      },
+      "phase": "joint",
+      "rows": 13061
+    },
+    {
+      "effective_00": 1237,
+      "epoch": 3,
+      "loss": 0.39417312563437706,
+      "optimizer_steps": {
+        "M": 1227,
+        "T": 1227
+      },
+      "phase": "joint",
+      "rows": 13061
+    },
+    {
+      "effective_00": 1293,
+      "epoch": 4,
+      "loss": 0.3777091551574081,
+      "optimizer_steps": {
+        "M": 1636,
+        "T": 1636
+      },
+      "phase": "joint",
+      "rows": 13061
+    },
+    {
+      "effective_00": 1316,
+      "epoch": 5,
+      "loss": 0.23835824007545905,
+      "optimizer_steps": {
+        "M": 2045,
+        "T": 1636
+      },
+      "phase": "multimodal",
+      "rows": 13061
+    }
+  ],
+  "identity": {
+    "clocks": [
+      4,
+      5
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosei",
+    "fit": "ba8d6eac9df35ab092113a97f553857bf2750f5848c1f17af6700ffb5ebca015",
+    "held": "95a5148961ed7489f638a65724d20a1536ebe872aa7d23ec2444f5efedd7fc78",
+    "index": 1,
+    "kind": "oof",
+    "seed": 12027,
+    "stop": null
+  },
+  "inner_native_mae": null,
+  "k_m": 5,
+  "k_t": 4,
+  "n_fit": 13061,
+  "n_stop": 0,
+  "peak_allocated_bytes": 15221531136,
+  "peak_reserved_bytes": 15397289984,
+  "scheduler_horizon_steps": {
+    "M": 2454,
+    "T": 2045
+  },
+  "sha256": {
+    "held.npz": "90edfc2a07ddcff4b985a5c0fe20161693f37f3402efa1f80eec86bd4202acf2"
+  },
+  "training_gpu_hours": 3.6558125095017666,
+  "warmup_steps": {
+    "M": 148,
+    "T": 123
+  }
+}

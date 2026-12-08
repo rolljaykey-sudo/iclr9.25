@@ -1,0 +1,205 @@
+{
+  "candidate": {
+    "1": {
+      "block_calls": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "forwards_per_batch": 1,
+      "ids": [
+        "--qXJuDtHPw$_$5"
+      ],
+      "mean_ms": 159.40019562840462,
+      "median_ms": 159.31744687259197,
+      "p95_ms": 160.47788243740797,
+      "peak_allocated_bytes": 14356014592,
+      "peak_incremental_bytes": 11762688,
+      "repeats": 50,
+      "resident_allocated_bytes": 14344251904,
+      "warmup": 10
+    },
+    "4": {
+      "block_calls": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "forwards_per_batch": 1,
+      "ids": [
+        "--qXJuDtHPw$_$5",
+        "-571d8cVauQ$_$0",
+        "-571d8cVauQ$_$3",
+        "-571d8cVauQ$_$5"
+      ],
+      "mean_ms": 184.19279783964157,
+      "median_ms": 184.07343700528145,
+      "p95_ms": 185.35442873835564,
+      "peak_allocated_bytes": 14417071616,
+      "peak_incremental_bytes": 72819712,
+      "repeats": 50,
+      "resident_allocated_bytes": 14344251904,
+      "warmup": 10
+    }
+  },
+  "dataset": "mosei",
+  "device": "NVIDIA GeForce RTX 3090",
+  "median_ratio": {
+    "1": 0.7307239442984276,
+    "4": 0.7394882790676222
+  },
+  "meets_budget": false,
+  "reference": {
+    "1": {
+      "base_copies": 1,
+      "examples_per_second": 4.581615397742686,
+      "expert_streams": [
+        {
+          "expert_trainable_bytes": 16205072,
+          "lora_bytes": 10092544,
+          "lora_parameters": 2523136,
+          "role": "G"
+        },
+        {
+          "expert_trainable_bytes": 11957768,
+          "lora_bytes": 10092544,
+          "lora_parameters": 2523136,
+          "role": "T"
+        }
+      ],
+      "forwards_per_batch": 2,
+      "ids": [
+        "--qXJuDtHPw$_$5"
+      ],
+      "live_probe_modalities": [
+        "vision"
+      ],
+      "lora_sets": 2,
+      "mean_ms": 218.26362825930119,
+      "median_ms": 218.02685968577862,
+      "p95_ms": 219.82147842645645,
+      "peak_allocated_bytes": 14305852416,
+      "peak_incremental_bytes": 17730560,
+      "peak_reserved_bytes": 14438891520,
+      "probe_parameter_bytes": 213024,
+      "repeats": 50,
+      "resident_allocated_bytes": 14288121856,
+      "tokens_per_stream": [
+        {
+          "attended_tokens": 67,
+          "batch_size": 1,
+          "padded_tokens": 67
+        },
+        {
+          "attended_tokens": 49,
+          "batch_size": 1,
+          "padded_tokens": 49
+        }
+      ],
+      "warmup": 10
+    },
+    "4": {
+      "base_copies": 1,
+      "examples_per_second": 16.067803745638688,
+      "expert_streams": [
+        {
+          "expert_trainable_bytes": 16205072,
+          "lora_bytes": 10092544,
+          "lora_parameters": 2523136,
+          "role": "G"
+        },
+        {
+          "expert_trainable_bytes": 11957768,
+          "lora_bytes": 10092544,
+          "lora_parameters": 2523136,
+          "role": "T"
+        }
+      ],
+      "forwards_per_batch": 2,
+      "ids": [
+        "--qXJuDtHPw$_$5",
+        "-571d8cVauQ$_$0",
+        "-571d8cVauQ$_$3",
+        "-571d8cVauQ$_$5"
+      ],
+      "live_probe_modalities": [
+        "vision"
+      ],
+      "lora_sets": 2,
+      "mean_ms": 248.94503712654114,
+      "median_ms": 248.9200197160244,
+      "p95_ms": 249.89988300949335,
+      "peak_allocated_bytes": 14345065984,
+      "peak_incremental_bytes": 56944128,
+      "peak_reserved_bytes": 14491320320,
+      "probe_parameter_bytes": 213024,
+      "repeats": 50,
+      "resident_allocated_bytes": 14288121856,
+      "tokens_per_stream": [
+        {
+          "attended_tokens": 306,
+          "batch_size": 4,
+          "padded_tokens": 396
+        },
+        {
+          "attended_tokens": 234,
+          "batch_size": 4,
+          "padded_tokens": 324
+        }
+      ],
+      "warmup": 10
+    }
+  },
+  "reference_method": "Stage 2 Dual-7B U_four, fresh task parameters for timing only",
+  "split": "valid"
+}
