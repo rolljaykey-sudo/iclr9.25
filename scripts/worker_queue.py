@@ -15,9 +15,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON_BIN = Path(
-    "/gpfs/work/cpt/jiachenhou23/CoMoR/02_llm_diagnostic_experiments/MSE-Router-Qwen2.5-7B/.venv/bin/python"
-)
+PYTHON_BIN = Path(os.environ.get("PYTHON", sys.executable))
 
 
 def prioritized_cells(mode: str = "lora") -> list[tuple[str, str, int, str]]:

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""One-shot official 4-dataset Test evaluation across Stage 2, Stage 3_mid, Combo 1, and Combo 2.
+"""Held-out 4-dataset test evaluation across Stage 2, Stage 3_mid, Combo 1, and Combo 2.
 
-Strictly read-only on all sealed train/valid/checkpoint/router artifacts:
-- Zero training, zero tuning, zero refitting.
-- Evaluates every version through identical canonical MMSA evaluation (`comor_v2.stage3.evaluation.scores`).
-- Writes all new test caches and reports exclusively under `outputs_stage3_pure/test_eval/` and
+Evaluates locked validation-selected checkpoints and out-of-fold readout fits:
+- No training or parameter refitting is performed on the test split.
+- Scores every version with the shared MMSA metric implementation (`comor_v2.stage3.evaluation.scores`).
+- Writes test caches and reports under `outputs_stage3_pure/test_eval/` and
   `outputs_stage3_pure/test_summary.{md,json}`.
 """
 from __future__ import annotations
@@ -345,13 +345,13 @@ def publish_test_summary() -> None:
             if p.is_file():
                 reports[ds] = protocol.read_json(p)
         lines = [
-            "# Official One-Shot Test Summary Across All Versions",
+            "# Held-Out Test Summary Across Earlier Prototypes",
             "",
-            "- Zero training, zero tuning, zero refitting on `test`.",
-            "- All models evaluated with identical canonical MMSA scoring (`comor_v2.stage3.evaluation.scores`, including canonical `[-1, 1]` clipping and thresholds on Chinese benchmarks).",
+            "- Checkpoints and readout parameters are locked from training/validation splits without test-set refitting.",
+            "- All models are scored with `comor_v2.stage3.evaluation.scores` (including `[-1, 1]` clipping and standard thresholds on CH-SIMS / CH-SIMS v2).",
             "- Three deployment seeds (`1111, 2222, 3333`), 5,000-draw paired source-video bootstrap 95% confidence intervals.",
             "",
-            "## Main Comparison Table (Official Test MAE ↓)",
+            "## Test MAE Overview (Native Scale ↓)",
             "",
             "| Dataset | Dual-7B (`2×7B`) | Stage 3_mid Static (`S_static` / `U_four`) | Stage 3_mid Best (`R_anchor`) | Combo 1 Main (`U4_R_CU`) | Combo 2 Main (`U4_R_CU`) |",
             "|---|---:|---:|---:|---:|---:|",

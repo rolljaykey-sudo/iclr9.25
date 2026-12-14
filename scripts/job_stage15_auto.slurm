@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --job-name=s15-auto
-#SBATCH --account=yushanpan_fyp
 #SBATCH --partition=gpu3090
 #SBATCH --qos=8gpus
 #SBATCH --gres=gpu:1
@@ -9,12 +8,12 @@
 #SBATCH --time=03:30:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --chdir=/gpfs/work/cpt/jiachenhou23/CoMoR_v2
-#SBATCH --output=/gpfs/work/cpt/jiachenhou23/CoMoR_v2/outputs_stage15/logs/%x-%j.out
-#SBATCH --error=/gpfs/work/cpt/jiachenhou23/CoMoR_v2/outputs_stage15/logs/%x-%j.err
+#SBATCH --output=outputs_stage15/logs/%x-%j.out
+#SBATCH --error=outputs_stage15/logs/%x-%j.err
 
 set -euo pipefail
-py=/gpfs/work/cpt/jiachenhou23/CoMoR/02_llm_diagnostic_experiments/MSE-Router-Qwen2.5-7B/.venv/bin/python
+cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}"
+py="${PYTHON:-python}"
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
 
 args=()

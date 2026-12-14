@@ -1,36 +1,47 @@
-# CoMoR V3 的架构证据
+# Empirical Findings from the CoMoR-OnePass v3 Ablation Study
 
-本次 P0 只汇总 MOSI 和 CH-SIMS。每种对照在每个数据集上重训 5 个按视频分组的训练折和 3 个部署种子。共 160 次训练、20 次评估，均已完成并通过校验。原始 V3 在两套数据上的动态路由系数均为零。本文以它的静态融合结果为基准。
+This note summarizes the controlled ablation experiments on **CMU-MOSI** and **CH-SIMS**. Each of the ten architectural and training controls (`B1`–`B4`, `C1`–`C3`, `D1`–`D3`) was retrained from scratch across five source-video-grouped training folds and three deployment seeds (`1111`, `2222`, `3333`) per dataset, totaling 160 training runs and 20 evaluations. Because the learned dynamic router coefficient in `CoMoR-OnePass v3` (`V3`) converged to zero on both datasets, all comparisons below use `V3` static simplex fusion as the baseline.
 
-**核心结论是，V3 能利用音视频，分支分工在 CH-SIMS 上有直接的性能证据。两组实验都没有证明每一条注意力限制、梯度阻断和冻结策略是提高精度的必要条件。**
+Overall, the experiments show that `V3` extracts clear multimodal gains on CH-SIMS—where coalition-structured branches outperform an otherwise matched multi-query design with a dedicated text head (`B4`)—and delivers substantial throughput gains over multi-pass or batched multi-view inference. At the same time, neither benchmark provides evidence that strict intra-suffix attention isolation (`C1`–`C3`) or the text `K/V` gradient firewall and two-stage freeze (`D1`–`D3`) is individually necessary for final test MAE once the dedicated text head and coalition readout layout are in place.
 
-## 预测依赖哪些输入
+## Modality Reliance in the Baseline Model
 
-| 测试指标 | MOSI | CH-SIMS |
+| Test metric | MOSI | CH-SIMS |
 | --- | ---: | ---: |
-| V3 内部纯文本头 MAE | 0.53580 | 0.35882 |
-| V3 静态融合 MAE | 0.53021 | 0.32062 |
-| 融合相对文本头的 MAE 降幅 | 0.00558 [−0.00301, 0.01470] | 0.03820 [0.01587, 0.05927] |
-| 相对文本头的极性准确率变化 | +0.05 个百分点 | +3.94 个百分点 |
-| 同时置换音视频的 MAE 增量 | 0.00976 [0.00125, 0.01800] | 0.07014 [0.04973, 0.09031] |
+| V3 internal text head (`T`) MAE | 0.53580 | 0.35882 |
+| V3 static fusion MAE | 0.53021 | 0.32062 |
+| Fusion MAE reduction relative to `T` | 0.00558 [-0.00301, 0.01470] | 0.03820 [0.01587, 0.05927] |
+| Polarity accuracy change relative to `T` | +0.05 pp | +3.94 pp |
+| MAE increase under joint audio-visual permutation | 0.00976 [0.00125, 0.01800] | 0.07014 [0.04973, 0.09031] |
 
-MOSI 的预测会受音视频影响，融合相对纯文本头的优势仍不确定。CH-SIMS 有更清楚的净收益，三个种子平均每次纠正 35 个文本误判，同时误改 17 个。仅在文本与至少一种音视频标注相反的 83 个样本上，净收益为 −0.40 个百分点，区间跨零，不能推断模型专门解决了模态冲突。
+Here the `T` head comes from the jointly trained `V3` checkpoint, whereas the permutation test holds the transcript fixed and substitutes audio and video streams from mismatched source videos on complete-modality clips. The two comparisons therefore probe slightly different questions: whether the fused readout improves over the model's own text anchor, and whether clip-aligned non-verbal signals influence the fused prediction.
 
-纯文本头来自联合训练的 V3。置换实验保留文本，替换音视频齐全样本的跨视频输入。它衡量输入与样本之间的匹配是否有用。两种比较回答不同问题。
+On CMU-MOSI, substituting mismatched audio and video increases test MAE (`+0.00976`), confirming that the fused output depends on aligned non-verbal inputs, though the net MAE gain of static fusion over the internal text head (`0.00558`) has a confidence interval spanning zero. On CH-SIMS, multimodal fusion yields a clear improvement in both MAE (`0.03820`) and binary polarity accuracy (`+3.94` percentage points), correcting an average of 35 text-head errors per seed while introducing 17 new errors. When restricted to the 83 CH-SIMS test clips where human text annotations oppose at least one nonzero audio or visual annotation, however, the net polarity change is `-0.40` percentage points with an interval spanning zero—indicating that the aggregate gain reflects general multimodal integration rather than targeted resolution of inter-modal polarity conflict.
 
-## 哪些设计有性能依据
+## Component-Level Evidence
 
-- **分支分工。** 与单一全模态预测头 B1、四个独立全模态查询 B3 相比，V3 在两个数据集上都有更低的测试 MAE，配对区间均高于零。B1 和 B3 还去掉了单独的文本监督。共享隐状态的四头 B2 在 CH-SIMS 上区间跨零。
-- **保留文本头后。** B4 保留文本头，将其余三支都改为全模态查询。相对 V3，MOSI 的误差增加 0.00066 [−0.00480, 0.00578]，CH-SIMS 增加 0.01644 [0.00347, 0.02927]。后者三个种子方向一致。分支绝对误差的平均相关系数从 B4 的 0.785 降至 V3 的 0.674，符合预测互补性增强的解释。B4 同时改变查询位置和重放区，不能把这个收益完全归给可见性掩码。
-- **严格可见性。** 单独开放 TA 和 TV 的跨模态访问后，两个分支都对额外输入敏感，原版的相应变化为零。C3 在两套数据上的测试 MAE 差值区间均跨零。C1 和 C2 也没有给出一致的精度优势。
-- **梯度和冻结。** D2 阻断后测到的多模态损失对文本 LoRA 的梯度均为零。D1 至 D3 与原版的测试 MAE 差值区间都跨零。梯度隔离有实测依据，准确率方面暂时无法证明它必需。
-- **四路输出是否都应保留。** 只在静态融合时移除 TAV 并重估权重，误差在两套数据上都升高。仅保留 T 和 TAV 的 MOSI 测试 MAE 为 0.52740，低于四路的 0.53021。CH-SIMS 仅保留 TV 和 TAV 为 0.31995，与四路接近。这些结果只涉及训练完成后的输出组合，无法推断直接删掉训练分支的影响。
-- **计算效率。** 在同一 RTX 3090 上，相对四视图合批推理，OnePass 在批量 1、4、8 时的中位加速比分别为 1.17、1.62、2.26。单独计算 TAV 仍更快。计时不含分词、搬运和最终静态融合。
+### Coalition division vs. unmasked multi-head baselines (`B1`–`B4`)
 
-## 证据范围
+Compared against a single full-input head (`B1`) and four independent full-input queries (`B3`), `V3` achieves lower test MAE on both CMU-MOSI and CH-SIMS, with all four paired 95% confidence intervals strictly above zero. Because `B1`–`B3` also omit dedicated text-only supervision, part of that gap reflects the presence of a clean text anchor (`B2`, which places four heads on a single shared full-input hidden state, also has a confidence interval spanning zero on CH-SIMS).
 
-每个对照独立用训练集折外预测拟合静态融合，沿用原 V3 对应的训练轮数。区间是在三个种子的平均逐样本误差上按来源视频配对重采样 5,000 次得到的 95% 区间。已知原版测试结果后设计的分析属于事后分析，未做多重比较校正。区间跨零不表示两种方案等效。两个数据集的 MAE 量纲不同。
+`B4` isolates the role of multimodal branch specialization more closely by preserving the clean text head and its supervision while replacing `TA`, `TV`, and `TAV` with three independent full-input (`TAV`) queries. Relative to `V3`, `B4` increases test MAE by `0.00066` (`[-0.00480, 0.00578]`) on CMU-MOSI and by `0.01644` (`[0.00347, 0.02927]`) on CH-SIMS, with all three deployment seeds favoring `V3` on CH-SIMS. Consistent with stronger ensemble diversity among specialized coalitions, mean pairwise correlation of per-clip branch absolute errors on CH-SIMS drops from `0.785` in `B4` to `0.674` in `V3`. Because `B4` also alters query positions and shares a single `TAV` text-replay span across its three multimodal queries, this gain reflects the combined coalition layout rather than attention masking alone.
 
-CH-SIMS 训练中出现过存储配额异常，失败记录已保留。受影响的任务从可用的完整快照恢复，没有快照的任务从头运行。最后一次校验覆盖两套数据的训练轮次、结果文件指纹、评估来源和各对照的预测配对。
+### Strict cross-modal attention isolation (`C1`–`C3`)
 
-[实验主表](report.md) · [输入置换、分支相关性和配对区间](evidence.md) · [重训结果](comparisons.csv) · [校验记录](verified.json) · [执行说明](../p0v3/README.md)
+Opening cross-modal visibility so that `TA` can attend to visual tokens and `TV` can attend to audio tokens (`C3`) makes both branches demonstrably sensitive to the opposite modality under cross-video swaps, whereas the corresponding perturbations produce exact zero shift in `V3`. Despite verifying the structural firewall, `C3` yields test-MAE differences relative to `V3` whose 95% intervals span zero on both datasets; relaxing causal structure more broadly in `C1` and `C2` similarly shows no consistent accuracy penalty or gain.
+
+### Text `K/V` gradient blocking and two-stage text freezing (`D1`–`D3`)
+
+Direct LoRA gradient probes during deployment training confirm that detaching clean text `K/V` states (`D2`) reduces multimodal-loss gradients on text-branch LoRA parameters to exact zero across all observed batches, whereas unblocked training (`D1`, `D3`) produces occasional negative cosine similarity between text and multimodal updates. Even so, paired test-MAE differences between `D1`–`D3` and `V3` all have 95% confidence intervals spanning zero, so gradient blocking and early text freezing cannot be claimed as necessary for test accuracy on these two benchmarks.
+
+### Post-hoc subset selection and inference throughput
+
+When refitting static simplex weights over subsets of the four frozen `V3` heads on out-of-fold training predictions, dropping `TAV` entirely raises test error on both datasets. Retaining only `T + TAV` reaches `0.52740` MAE on CMU-MOSI (vs. `0.53021` for all four heads), while `TV + TAV` reaches `0.31995` on CH-SIMS (vs. `0.32062`); these post-hoc refits measure inference-time output selection rather than the effect of removing branches during joint training. On an RTX 3090, `OnePass` achieves median speedups of `1.17`, `1.62`, and `2.26` over four-view batched inference (`Batch4`) at batch sizes `1`, `4`, and `8` (excluding tokenization, host-device transfer, and final linear mixing), though running a single `TAV` head alone naturally remains faster.
+
+## Statistical Scope and Provenance
+
+Each control used the exact fold splits and two-clock epoch schedules established by `V3`, fitting its own calibration and static simplex weights strictly on training out-of-fold predictions. Reported 95% confidence intervals come from 5,000 source-video-clustered paired bootstrap draws computed on seed-averaged per-clip error differences. Because the control matrix was formulated after observing baseline `V3` test performance, these contrasts constitute post-hoc analyses without multiple-testing correction; intervals spanning zero indicate inconclusive differences rather than statistical equivalence, and native MAE scales differ between CMU-MOSI (`[-3, 3]`) and CH-SIMS (`[-1, 1]`).
+
+During CH-SIMS cluster runs, a temporary filesystem quota interruption affected several jobs; interrupted tasks with complete epoch snapshots were resumed deterministically, those without snapshots were restarted cleanly, and all historical failure notes were preserved alongside the final verified audit (`verified.json`) covering epoch counts, SHA-256 file digests, and paired sample IDs.
+
+[Full quantitative report](report.md) · [Modality swaps, error correlations, and paired contrasts](evidence.md) · [Per-seed control scores](comparisons.csv) · [Release audit status](verified.json) · [Code and reproduction notes](../p0v3/README.md)

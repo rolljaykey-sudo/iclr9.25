@@ -1,19 +1,19 @@
-# V3 的文本依赖与架构作用
+# Modality Reliance, Branch Diversity, and Paired Contrasts
 
-下表只使用 MOSI 和 CH-SIMS 已保存的测试预测。主表与训练进度见 [实验报告](report.md)。对照组只有在全部训练及测试完成后才会加入。
+The analyses below examine saved test-set predictions on **CMU-MOSI** and **CH-SIMS** across `CoMoR-OnePass v3` (`V3`) and the ten retrained controls summarized in [report.md](report.md).
 
-## 融合是否依赖文本
+## Static Simplex Weights and Output Subsets
 
-两个数据集的动态路由系数均为 0。下表是音视频齐全时四个分支的静态权重。每个分支都能看到文本，纯文本头的权重无法衡量总文本贡献。
+On both datasets, cross-validated dynamic routing assigned zero weight to the residual gate (`alpha = 0`), reducing `V3` to a static convex combination of its four calibrated coalition heads. The table below lists the out-of-fold simplex weights active when both audio and visual streams are present. Because every coalition branch conditions on the text transcript, the weight assigned to `T` alone does not measure total reliance on text.
 
-| 数据集 | T | TA | TV | TAV |
+| Dataset | T | TA | TV | TAV |
 | --- | --- | --- | --- | --- |
 | MOSI | 55.81% | 0.00% | 24.76% | 19.42% |
 | CH-SIMS | 11.79% | 0.00% | 46.79% | 41.43% |
 
-保持 V3 各分支训练结果不变，在训练集折外重估输出权重。正差值表示该子集比完整静态融合误差更大。
+Holding the trained `V3` branch predictions fixed and refitting static simplex weights on training out-of-fold predictions over selected subsets illustrates how the multimodal heads complement `T` at readout time (positive differences indicate higher test error than the full four-head simplex):
 
-| 数据集 | 保留输出 | MAE | 子集减完整 | 95% 区间 |
+| Dataset | Retained outputs | Test MAE | Subset minus full MAE | 95% CI |
 | --- | --- | --- | --- | --- |
 | MOSI | T | 0.53580 | +0.00558 | [-0.00301, +0.01470] |
 | MOSI | T+TAV | 0.52740 | -0.00282 | [-0.00543, -0.00007] |
@@ -26,22 +26,22 @@
 | CH-SIMS | T+TA+TV | 0.33251 | +0.01189 | [+0.00212, +0.02250] |
 | CH-SIMS | T+TA+TV+TAV | 0.32062 | +0.00000 | [+0.00000, +0.00000] |
 
-## 置换音视频的影响
+## Cross-Video Audio-Visual Permutations
 
-仅在模态齐全的样本上，将音频或视频替换成另一来源视频的对应输入。文本固定。下表给出 V3 静态融合的 MAE 变化。每个差值都相对同一路径未置换时的结果计算。
+To test whether `V3` relies on clip-aligned acoustic and visual evidence rather than treating non-verbal tokens as a static bias, we replaced audio, video, or both streams on complete-modality test clips with donor sequences drawn from different source videos while keeping the transcript unchanged. All shifts and MAE deltas are measured against unpermuted predictions from the same execution path.
 
-| 数据集 | 样本 | 替换 | 平均绝对预测变化 | MAE 增量 | 95% 区间 |
+| Dataset | Clips | Replaced input | Mean abs. prediction shift | MAE increase | 95% CI |
 | --- | --- | --- | --- | --- | --- |
-| MOSI | 685 | 音频 | 0.02757 | +0.00205 | [-0.00071, +0.00484] |
-| MOSI | 685 | 视频 | 0.07719 | +0.00717 | [+0.00012, +0.01368] |
-| MOSI | 685 | 音频和视频 | 0.08388 | +0.00976 | [+0.00125, +0.01800] |
-| CH-SIMS | 457 | 音频 | 0.04817 | +0.00841 | [+0.00198, +0.01496] |
-| CH-SIMS | 457 | 视频 | 0.16835 | +0.06315 | [+0.04272, +0.08344] |
-| CH-SIMS | 457 | 音频和视频 | 0.17495 | +0.07014 | [+0.04973, +0.09031] |
+| MOSI | 685 | Audio | 0.02757 | +0.00205 | [-0.00071, +0.00484] |
+| MOSI | 685 | Video | 0.07719 | +0.00717 | [+0.00012, +0.01368] |
+| MOSI | 685 | Audio and video | 0.08388 | +0.00976 | [+0.00125, +0.01800] |
+| CH-SIMS | 457 | Audio | 0.04817 | +0.00841 | [+0.00198, +0.01496] |
+| CH-SIMS | 457 | Video | 0.16835 | +0.06315 | [+0.04272, +0.08344] |
+| CH-SIMS | 457 | Audio and video | 0.17495 | +0.07014 | [+0.04973, +0.09031] |
 
-下表检查 TA 是否受视频影响，以及 TV 是否受音频影响。数值是置换前后分数之差的绝对值均值。分支隔离成立与最终融合误差下降是两个不同的问题。
+The same donor swaps also verify cross-modal branch isolation: in `V3`, replacing video leaves `TA` numerically unchanged (`0.000000`) and replacing audio leaves `TV` unchanged (`0.000000`), whereas relaxing the block-structured mask in `C1`–`C3` induces non-trivial cross-modal shifts in both branches. Whether strict branch isolation lowers fused test error is a separate empirical question addressed by the test-MAE comparisons in [report.md](report.md).
 
-| 数据集 | 架构 | 换视频后 TA 变化 | 换音频后 TV 变化 |
+| Dataset | Architecture | `TA` shift under video swap | `TV` shift under audio swap |
 | --- | --- | --- | --- |
 | MOSI | V3 | 0.000000 | 0.000000 |
 | MOSI | C1 | 0.072591 | 0.102891 |
@@ -52,13 +52,13 @@
 | CH-SIMS | C2 | 0.059223 | 0.063581 |
 | CH-SIMS | C3 | 0.032998 | 0.059451 |
 
-[各分支置换及区间](swap_summary.csv)
+[Per-branch swap shifts and bootstrap intervals](swap_summary.csv)
 
-## 各分支会不会在同一样本上同时出错
+## Pairwise Branch Error Correlation
 
-在音视频齐全的样本上，先对四个输出的逐样本绝对误差计算两两 Pearson 相关系数，再对六对输出和三个训练种子取平均。相关性越低，说明各输出误差大小的同步程度越低。单靠相关性不能确定融合后能改善多少。
+On complete-modality test clips, we computed pairwise Pearson correlations among the per-clip absolute errors `|y_hat - y|` of the four output slots across all six branch pairs and averaged across the three deployment seeds. Lower correlation indicates less synchronous error magnitudes across branches—most notably on CH-SIMS, where `V3` (`0.674`) and `C3` (`0.684`) exhibit substantially more diverse branch errors than four unmasked `TAV` queries (`B3`, `0.946`) or a text head paired with three `TAV` queries (`B4`, `0.785`). Error diversity alone, however, does not guarantee a commensurate reduction in fused MAE.
 
-| 数据集 | 架构 | 样本数 | 平均相关系数 |
+| Dataset | Architecture | Clips | Mean pairwise error correlation |
 | --- | --- | --- | --- |
 | MOSI | V3 | 685 | 0.825 |
 | MOSI | B3 | 685 | 0.972 |
@@ -69,29 +69,29 @@
 | CH-SIMS | B4 | 457 | 0.785 |
 | CH-SIMS | C3 | 457 | 0.684 |
 
-[逐种子误差相关系数](error_correlations.csv)
+[Seed-level pairwise error correlations](error_correlations.csv)
 
-## 成对架构对照
+## Paired Control Contrasts
 
-差值为前者 MAE 减去后者 MAE。正值支持后者。B3 与 B4 同时改变了查询数、文本监督和梯度路径，不能分离这些因素。冻结方案同时改变文本监督的持续时间。
+Differences below report `MAE(first) - MAE(second)`, so positive values favor the second model in each pair. Note that `B3 - B4` simultaneously varies clean-text supervision, query count, and text gradient routing, while contrasts between continuous training and stage-two freezing also change total text-supervision epochs.
 
-| 数据集 | 对照 | 考察内容 | 差值 | 95% 区间 |
+| Dataset | Contrast | Architectural / training factor | MAE difference | 95% CI |
 | --- | --- | --- | --- | --- |
-| MOSI | B3 − B4 | 四个全模态查询与保留文本监督的对照 | +0.03850 | [+0.01951, +0.05929] |
-| MOSI | B4 − V3 | 保留文本预测，改变其余三个查询 | +0.00066 | [-0.00480, +0.00578] |
-| MOSI | C3 − V3 | 开放 TA 和 TV 跨模态访问 | +0.00189 | [-0.00266, +0.00645] |
-| MOSI | D1 − D2 | 持续训练时阻断 K/V 梯度 | -0.00354 | [-0.00783, +0.00073] |
-| MOSI | D3 − V3 | 冻结方案下阻断 K/V 梯度 | -0.00192 | [-0.00590, +0.00226] |
-| MOSI | D1 − D3 | 接通梯度时采用冻结方案 | +0.00078 | [-0.00345, +0.00490] |
-| MOSI | D2 − V3 | 阻断梯度时采用冻结方案 | +0.00239 | [-0.00148, +0.00646] |
-| CH-SIMS | B3 − B4 | 四个全模态查询与保留文本监督的对照 | +0.00165 | [-0.00971, +0.01369] |
-| CH-SIMS | B4 − V3 | 保留文本预测，改变其余三个查询 | +0.01644 | [+0.00347, +0.02927] |
-| CH-SIMS | C3 − V3 | 开放 TA 和 TV 跨模态访问 | +0.00226 | [-0.00567, +0.00964] |
-| CH-SIMS | D1 − D2 | 持续训练时阻断 K/V 梯度 | -0.00518 | [-0.01352, +0.00340] |
-| CH-SIMS | D3 − V3 | 冻结方案下阻断 K/V 梯度 | +0.00116 | [-0.00769, +0.00912] |
-| CH-SIMS | D1 − D3 | 接通梯度时采用冻结方案 | -0.00542 | [-0.01265, +0.00267] |
-| CH-SIMS | D2 − V3 | 阻断梯度时采用冻结方案 | +0.00092 | [-0.00325, +0.00528] |
+| MOSI | B3 - B4 | Four full-input queries vs. dedicated text head with three full-input queries | +0.03850 | [+0.01951, +0.05929] |
+| MOSI | B4 - V3 | Three full-input multimodal queries vs. coalition-masked queries with text head retained | +0.00066 | [-0.00480, +0.00578] |
+| MOSI | C3 - V3 | Cross-modal access opened for TA and TV queries | +0.00189 | [-0.00266, +0.00645] |
+| MOSI | D1 - D2 | Unblocked vs. blocked text K/V gradients under continuous joint training | -0.00354 | [-0.00783, +0.00073] |
+| MOSI | D3 - V3 | Unblocked vs. blocked text K/V gradients under two-stage text freezing | -0.00192 | [-0.00590, +0.00226] |
+| MOSI | D1 - D3 | Continuous joint training vs. two-stage text freezing with K/V gradients enabled | +0.00078 | [-0.00345, +0.00490] |
+| MOSI | D2 - V3 | Continuous joint training vs. two-stage text freezing with K/V gradients blocked | +0.00239 | [-0.00148, +0.00646] |
+| CH-SIMS | B3 - B4 | Four full-input queries vs. dedicated text head with three full-input queries | +0.00165 | [-0.00971, +0.01369] |
+| CH-SIMS | B4 - V3 | Three full-input multimodal queries vs. coalition-masked queries with text head retained | +0.01644 | [+0.00347, +0.02927] |
+| CH-SIMS | C3 - V3 | Cross-modal access opened for TA and TV queries | +0.00226 | [-0.00567, +0.00964] |
+| CH-SIMS | D1 - D2 | Unblocked vs. blocked text K/V gradients under continuous joint training | -0.00518 | [-0.01352, +0.00340] |
+| CH-SIMS | D3 - V3 | Unblocked vs. blocked text K/V gradients under two-stage text freezing | +0.00116 | [-0.00769, +0.00912] |
+| CH-SIMS | D1 - D3 | Continuous joint training vs. two-stage text freezing with K/V gradients enabled | -0.00542 | [-0.01265, +0.00267] |
+| CH-SIMS | D2 - V3 | Continuous joint training vs. two-stage text freezing with K/V gradients blocked | +0.00092 | [-0.00325, +0.00528] |
 
-[各训练种子的差值](paired_controls.csv)
+[Per-seed paired differences](paired_controls.csv)
 
-以上为事后分析。先对三个训练种子的逐样本误差差值取平均，再按来源视频配对重采样 5,000 次。区间不含训练随机性与置换方案的不确定性，未作多重比较校正。区间跨零时不能推断等效。
+All paired contrasts above are post-hoc analyses computed by averaging per-clip error differences across the three deployment seeds and drawing 5,000 source-video-clustered bootstrap resamples (conditioned on fixed training seeds and donor pairings, without multiplicity adjustment).

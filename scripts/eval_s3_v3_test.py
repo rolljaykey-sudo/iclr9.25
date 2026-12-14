@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""One-shot official 4-dataset Test evaluation for CoMoR-OnePass v3 against all sealed baselines.
+"""Held-out 4-dataset test evaluation for CoMoR-OnePass v3 against internal baselines.
 
-Strictly read-only on all sealed train/valid/checkpoint/router artifacts:
-- Refuses to run unless all 4 datasets in `outputs_stage3_v3/onepass_v3/` have completed `valid` and `profile`.
-- Zero training, zero tuning, zero refitting on `test`.
-- Evaluates every version through identical canonical MMSA scoring (`comor_v2.stage3.evaluation.scores`).
-- Writes all new test caches and summaries exclusively under `outputs_stage3_v3/test_eval/` and
+Evaluates locked validation-selected checkpoints and out-of-fold readout fits without
+retraining or refitting on the test split:
+- Requires completed `valid` and `profile` receipts for all four datasets in `outputs_stage3_v3/onepass_v3/`.
+- Scores all model variants with the shared MMSA metric implementation (`comor_v2.stage3.evaluation.scores`).
+- Writes test predictions and summaries under `outputs_stage3_v3/test_eval/` and
   `outputs_stage3_v3/test_summary.{md,json}`.
 """
 from __future__ import annotations
@@ -250,16 +250,17 @@ def _fmt_row(label: str, entry: dict, english: bool) -> str:
 
 
 def publish_summary(reports: dict[str, dict]) -> None:
+    display = {"mosi": "CMU-MOSI", "mosei": "CMU-MOSEI", "sims": "CH-SIMS", "simsv2": "CH-SIMS v2"}
     lines = [
-        "# CoMoR-OnePass v3 Official One-Shot Test Summary Across All 4 Datasets",
+        "# CoMoR-OnePass v3 Held-Out Test Summary Across Four Datasets",
         "",
-        "- Strictly read-only evaluation on `test` after all 4 Official `Valid` and RTX 3090 `profile` receipts were sealed.",
-        "- Zero training, zero tuning, zero refitting on `test`.",
-        "- Canonical MMSA scoring (`comor_v2.stage3.evaluation.scores`), 3 deployment seeds (`1111, 2222, 3333`), 5,000-draw paired source-video bootstrap 95% CIs.",
+        "All models below are evaluated on the unaligned held-out test splits using validation-selected checkpoints and 5-fold source-video-grouped out-of-fold readout fits across deployment seeds `1111`, `2222`, and `3333`. Confidence intervals use 5,000 paired bootstrap draws over source videos.",
         "",
-        "## Main Comparison Table (Official Test MAE ↓)",
+        "Internal baseline labels refer to earlier project milestones: `Stage 2 Dual-7B` uses two separate 7B models (text and multimodal) with a lightweight auxiliary probe; `Stage 3_mid` injects audio-visual tokens at blocks 14..17 of a single 7B decoder; and `Combo 1` / `Combo 2` represent intermediate two-coalition single-pass prototypes.",
         "",
-        "| Dataset | Dual-7B (`2×7B`) | Stage 3_mid Pure-7B (`S_static`) | Stage 3_mid + Probe (`R_anchor`) | Combo 1 (`U4_R_CU`) | Combo 2 (`U4_R_CU`) | **CoMoR-OnePass v3 (`R_CU`, Pure-7B)** |",
+        "## Test MAE Overview (Native Scale ↓)",
+        "",
+        "| Dataset | Dual-7B (`2×7B`) | Stage 3_mid Pure-7B (`S_static`) | Stage 3_mid + Probe (`R_anchor`) | Combo 1 (`U4_R_CU`) | Combo 2 (`U4_R_CU`) | CoMoR-OnePass v3 (`R_CU`) |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for ds in DATASETS:
@@ -267,7 +268,7 @@ def publish_summary(reports: dict[str, dict]) -> None:
         b = r["baselines"]
         v3 = r["v3"]["methods"]["R_CU"]["native_mae"]
         lines.append(
-            f"| {ds.upper()} (n={r['n']}) | {b['Dual7B_U_four']['native_mae']:.5f} | "
+            f"| {display[ds]} (n={r['n']}) | {b['Dual7B_U_four']['native_mae']:.5f} | "
             f"{b['Mid14_S_static']['native_mae']:.5f} | {b['Mid14_R_anchor']['native_mae']:.5f} | "
             f"{b['Combo1_U4_R_CU']['native_mae']:.5f} | {b['Combo2_U4_R_CU']['native_mae']:.5f} | "
             f"**{v3:.5f}** |"
@@ -278,19 +279,19 @@ def publish_summary(reports: dict[str, dict]) -> None:
         r = reports[ds]
         english = ds in ("mosi", "mosei")
         lines.extend([
-            f"## {ds.upper()} Official Test (n={r['n']})",
+            f"## {display[ds]} Test Split (n={r['n']})",
             "",
-            f"- RTX 3090 Latency vs Dual-7B: Mid14 B1 `{r['latency_mid14']['1']:.4f}×` | Combo 2 B1 `{r['latency_combo2']['1']:.4f}×` | **OnePass v3 B1 `{r['latency_v3']['1']:.4f}×` (B4 `{r['latency_v3']['4']:.4f}×`)**",
+            f"Median RTX 3090 latency relative to Stage 2 Dual-7B: Stage 3_mid B1 `{r['latency_mid14']['1']:.4f}x` · Combo 2 B1 `{r['latency_combo2']['1']:.4f}x` · OnePass v3 B1 `{r['latency_v3']['1']:.4f}x` (B4 `{r['latency_v3']['4']:.4f}x`).",
             "",
         ])
         if english:
             lines.extend([
-                "| Version / Method | MAE ± SD ↓ | Corr ↑ | Non0 Acc2 (%) ↑ | Non0 F1 (%) ↑ | Has0 Acc2 (%) ↑ | Has0 F1 (%) ↑ | Acc7 (%) ↑ |",
+                "| Method / Readout | MAE ± SD ↓ | Corr ↑ | Non0 Acc2 (%) ↑ | Non0 F1 (%) ↑ | Has0 Acc2 (%) ↑ | Has0 F1 (%) ↑ | Acc7 (%) ↑ |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|",
             ])
         else:
             lines.extend([
-                "| Version / Method | MAE ± SD ↓ | Corr ↑ | Acc2 (%) ↑ | F1 (%) ↑ | Acc3 (%) ↑ | Acc5 (%) ↑ |",
+                "| Method / Readout | MAE ± SD ↓ | Corr ↑ | Acc2 (%) ↑ | F1 (%) ↑ | Acc3 (%) ↑ | Acc5 (%) ↑ |",
                 "|---|---:|---:|---:|---:|---:|---:|",
             ])
         b = r["baselines"]
@@ -301,13 +302,25 @@ def publish_summary(reports: dict[str, dict]) -> None:
         lines.append(_fmt_row("Combo 2 Pure-7B (`S_R_CU`)", b["Combo2_Pure7B_S_R_CU"], english))
         lines.append(_fmt_row("Combo 2 + Probe (`U4_R_CU`)", b["Combo2_U4_R_CU"], english))
         for k in ("T", "TA", "TV", "TAV", "Static_Simplex", "R_C", "R_U", "R_CU", "Oracle_2_hard", "Oracle_4_hard"):
-            lines.append(_fmt_row(f"**OnePass v3 `{k}`**", r["v3"]["methods"][k], english))
+            label = f"**OnePass v3 `{k}`**" if k == "R_CU" else f"OnePass v3 `{k}`"
+            lines.append(_fmt_row(label, r["v3"]["methods"][k], english))
         lines.extend([
             "",
-            "| Cross-Version Paired Gain on Official Test (Native MAE) | Gain [95% Video Bootstrap CI] | Positive Seeds |",
+            "| Paired Contrast on Test Split (Native MAE) | Gain [95% Video Bootstrap CI] | Positive Seeds |",
             "|---|---:|---:|",
         ])
-        for cname, cval in r["cross_version_paired_native"].items():
+        contrast_order = (
+            "V3_R_CU over Mid14_R_anchor",
+            "V3_R_CU over Mid14_S_static",
+            "V3_R_CU over Dual7B_U_four",
+            "V3_R_CU over Combo1_U4_R_CU",
+            "V3_R_CU over Combo2_U4_R_CU",
+            "V3_R_CU over Combo2_Pure7B_S_R_CU",
+        )
+        paired_map = r["cross_version_paired_native"]
+        ordered_keys = [k for k in contrast_order if k in paired_map] + [k for k in paired_map if k not in contrast_order]
+        for cname in ordered_keys:
+            cval = paired_map[cname]
             ci = cval["ci95"]
             ci_s = f"[{ci[0]:+.5f}, {ci[1]:+.5f}]" if ci else "—"
             lines.append(f"| {cname} | {cval['mean']:+.5f} {ci_s} | {cval['positive_seeds']}/3 |")

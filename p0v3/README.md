@@ -1,34 +1,35 @@
-# CoMoR-OnePass V3 ablations on MOSI and CH-SIMS
+# Controlled Ablations for CoMoR-OnePass v3 (`p0v3`)
 
-[Findings](../outputs_p0v3/findings.md) · [Full report](../outputs_p0v3/report.md) · [Paired comparisons and interventions](../outputs_p0v3/evidence.md) · [Per-seed scores](../outputs_p0v3/comparisons.csv)
+[Ablation overview](../outputs_p0v3/README.md) · [Findings](../outputs_p0v3/findings.md) · [Full report](../outputs_p0v3/report.md) · [Modality swaps and paired contrasts](../outputs_p0v3/evidence.md) · [Per-seed scores](../outputs_p0v3/comparisons.csv)
 
-## Check the published results
+## Verifying the Published Artifacts
 
-Run the following from the repository root with Python 3.10 or newer. This check only uses the standard library.
+Run the standalone release checker from the repository root with Python 3.10 or newer (standard library only, no GPU, datasets, or model weights required):
 
 ```bash
 python -B -m p0v3.check_release
 ```
 
-The checker pairs all 160 training records with the original V3 folds, seeds and epoch budgets. It checks the source and readout digests for the 20 assessments and compares their scores and confidence intervals with the published table. It does not require the datasets or weights. Recomputing predictions or resampling intervals requires the original artifacts.
+`check_release` pairs all 160 control training records against the original `CoMoR-OnePass v3` fold splits, seeds, and two-stage epoch schedules, validates SHA-256 digests across the 20 assessment receipts and fitted readouts, and cross-checks every reported mean and bootstrap interval against [`outputs_p0v3/comparisons.csv`](../outputs_p0v3/comparisons.csv). Recomputing clip-level predictions or resampling bootstrap intervals from scratch requires the raw datasets and trained checkpoints.
 
-## Experimental design
+## Experimental Design
 
-Each control has five source-video-grouped out-of-fold fits and three deployment seeds (1111, 2222 and 3333) per dataset. The original V3 sets the training horizons. Calibration and static convex weights are fitted separately for each control using training-fold predictions. Both original V3 runs have zero dynamic router mixing. Positive values in the `v3_gain` column favor V3. Intervals use 5,000 paired bootstrap draws of source videos, conditional on the three seeds. These post-hoc comparisons have no multiple-testing adjustment.
+Each of the ten controls (`B1`–`B4`, `C1`–`C3`, `D1`–`D3`) is trained on five source-video-grouped cross-validation folds and three deployment seeds (`1111`, `2222`, `3333`) per dataset on **CMU-MOSI** and **CH-SIMS**, matching the training horizons established by `CoMoR-OnePass v3`. Branch temperature scaling, score calibration, and static convex weights are refitted independently for each control on out-of-fold training predictions. Because `V3` converged to zero dynamic routing weight on both benchmarks, both the `V3` reference and all ten controls are evaluated under static simplex fusion (`v3_gain` denotes `Control MAE - V3 MAE`, so positive values favor `V3`). Confidence intervals use 5,000 paired bootstrap resamples of source videos conditioned on the three deployment seeds, without multiplicity adjustment.
 
-| Controls | Question |
+| Control group | Primary research question |
 | --- | --- |
-| B1, B2, B3, B4 | How do one full-input head, four heads on one representation, four independent full-input queries, and a text head plus three full-input queries compare? |
-| C1, C2, C3 | What changes with a standard causal mask and positions, causal access inside the multimodal region, or cross-modal access for the TA and TV queries? |
-| D1, D2, D3 | What changes when gradients can flow through text keys and values, text training continues, or the two interventions are combined? |
+| `B1`, `B2`, `B3`, `B4` | How does coalition-structured branching compare against a single full-input head (`B1`), four heads on one shared representation (`B2`), four independent full-input queries (`B3`), or a clean text head paired with three full-input queries (`B4`)? |
+| `C1`, `C2`, `C3` | What changes when replacing the 4D coalition mask with standard causal masking and consecutive RoPE positions (`C1`), opening causal attention within the multimodal suffix (`C2`), or allowing `TA` and `TV` queries to attend to both audio and visual banks (`C3`)? |
+| `D1`, `D2`, `D3` | What changes when gradients are permitted to flow through clean text `K/V` states (`D1`, `D3`), when text supervision continues without stage-two freezing (`D1`, `D2`), or when both constraints are relaxed together (`D1`)? |
 
-The B controls also differ in supervision or query layout. C3 is the closest direct test of visibility. The 15 output subsets reuse the original trained model and refit only its static weights.
+Note that `B1`–`B3` also omit dedicated clean-text supervision and vary query layout, making `C3` the most direct single-factor test of cross-modal attention isolation. The 15 post-hoc output-subset evaluations reuse the locked `V3` checkpoints and refit only the static simplex weights on training OOF predictions.
 
-## Files and reproduction requirements
+## Module Layout and Full Reproduction
 
-- [Training and assessment records](../outputs_p0v3/receipts/) contain aggregate histories, hashes, readout weights and metrics. [Benchmark observations](../outputs_p0v3/efficiency/) omit sample identifiers and cluster job IDs. The release excludes per-example ablation outputs, training data, checkpoints, and cluster logs.
-- The archived training, control, assessment and scoring code is preserved. The published launcher uses the submit directory and `P0_PYTHON` or the active Python environment. Site-specific queue management is omitted. The worker and timing entry points target only MOSI and CH-SIMS. The [original fit revision](../outputs_p0v3/revisions/fit_before_rng_fix.py) documents the first uninterrupted C3 MOSI seed. Its only change was in diagnostic and recovery paths that seed did not enter.
-- With the V3 dependencies installed, run `CUDA_VISIBLE_DEVICES='' python -B -m p0v3.contracts` for synthetic CPU tests of training, checkpoint recovery, inference and timing paths.
-- Full reruns require the original backbone, prepared splits, V3 checkpoints, readouts and protocol-matched code. Use a separate working copy with an empty `outputs_p0v3` directory to keep the released reports intact. Create `logs`, `locks`, `efficiency/mosi` and `efficiency/sims` there. Set the account, partition and QoS for your own Slurm installation when submitting from the repository root.
-- Run `python -B -m p0v3.subsets` for the two-dataset subset analysis. The GPU modules `baseline_swaps mosi sims`, `bench` and `fidelity` run via `sbatch p0v3/run.slurm MODULE [ARGS]`. The first writes the matched cross-video permutations under `../reports/comor_v3_check_20261213/`. Use a fresh output location. Finish those steps before running the assessment workers.
-- Create empty `ensemble.ready` and `assessment.ready` files in the fresh output directory. Submit `p0v3/run.slurm` once per available GPU. Workers claim independent fits with shared file locks. Each control is evaluated after its eight fits and readout are ready. Use `python -B -m p0v3.report --verify --final` on the full run, and `p0v3.check_release` on this public archive.
+- **Committed records**: [`outputs_p0v3/receipts/`](../outputs_p0v3/receipts/) stores per-epoch training histories, SHA-256 digests, fitted OOF readout weights, and test summaries; [`outputs_p0v3/efficiency/`](../outputs_p0v3/efficiency/) records raw interleaved RTX 3090 benchmark timings (omitting clip IDs and cluster job metadata). Large checkpoint weights, prepared corpora, per-example ablation `.npz` dumps, and cluster logs are excluded from git.
+- **CPU contract tests**: With PyTorch and `transformers` installed, run `CUDA_VISIBLE_DEVICES='' python -B -m p0v3.contracts` to execute synthetic CPU checks covering control masking, checkpoint resumption, packed vs. unpacked equivalence, and timing hooks.
+- **Historical revision note**: [`outputs_p0v3/revisions/fit_before_rng_fix.py`](../outputs_p0v3/revisions/fit_before_rng_fix.py) preserves the exact `fit.py` revision under which the first uninterrupted `C3` CMU-MOSI deployment seed ran; the subsequent update touched only diagnostic and crash-recovery branches that that run never entered.
+- **Re-running on a Slurm GPU cluster**:
+  1. Prepare an isolated checkout or clean `outputs_p0v3` working directory (creating `logs`, `locks`, `efficiency/mosi`, and `efficiency/sims`) with access to the `Qwen2.5-7B` weights, prepared dataset splits, and locked `V3` artifacts.
+  2. Run `python -B -m p0v3.subsets` for the post-hoc 15-subset analysis, and submit `sbatch p0v3/run.slurm baseline_swaps mosi sims`, `sbatch p0v3/run.slurm bench`, and `sbatch p0v3/run.slurm fidelity` on an allocated GPU (configure site-specific Slurm partition/account flags as needed; `P0_PYTHON` overrides the Python binary).
+  3. Touch empty `ensemble.ready` and `assessment.ready` sentinel files in `outputs_p0v3/`, then submit `sbatch p0v3/run.slurm` once per available GPU worker to claim and train all 160 fits via non-blocking file locks. Once complete, build and verify the markdown/CSV summaries with `python -B -m p0v3.report --verify --final`.

@@ -1,4 +1,4 @@
-"""Continuous multi-phase GPU worker for Stage 1.5 (valid-only firewall strictly preserved).
+"""Continuous multi-phase GPU worker for Stage 1.5 (train and validation splits only).
 
 Claims and executes unfinished work in priority order without releasing the GPU between cells:
 1. Unfinished Step A screening pilots (seed 1111) for unlocked datasets.

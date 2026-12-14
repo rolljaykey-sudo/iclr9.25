@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""One-shot official 4-dataset Test evaluation for locked Path A (Mid14 + Split4, Qwen2.5-7B).
+"""Held-out 4-dataset test evaluation for locked Stage 3_mid (Mid14 + Split4, Qwen2.5-7B).
 
-Zero training, zero tuning, zero refitting:
-- Uses sealed deploy checkpoints in outputs_stage3_mid/qwen25_7b_split4_mid14/{ds}/deploy/{seed}/checkpoint.pt
-- Uses sealed OOF readout routers in outputs_stage3_mid/qwen25_7b_split4_mid14/{ds}/readouts/fits.json
-- Uses sealed deploy probes from Stage 3A (mosi, sims) and Stage 2 (mosei, simsv2)
+Evaluates locked validation-selected checkpoints without test-split refitting:
+- Uses deployment checkpoints in outputs_stage3_mid/qwen25_7b_split4_mid14/{ds}/deploy/{seed}/checkpoint.pt
+- Uses OOF readout routers in outputs_stage3_mid/qwen25_7b_split4_mid14/{ds}/readouts/fits.json
+- Uses deployment probes from Stage 3A (mosi, sims) and Stage 2 (mosei, simsv2)
 """
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def main() -> None:
     tokenizer = load_tokenizer(BACKBONE)
 
     for ds in DATASETS:
-        print(f"[OneShot-Test] Preparing test split & probe for {ds}...", flush=True)
+        print(f"[eval_s3_mid] Preparing test split and probe for {ds}...", flush=True)
         test_g = open_test_view(ds, "G")
         test_t = open_test_view(ds, "T")
         probe_npz_path = ensure_test_probe(ds, device)
@@ -161,7 +161,7 @@ def main() -> None:
             dep_dir = OUT_ROOT / ds / "deploy" / str(seed)
             pred_path = dep_dir / "test.npz"
             if not pred_path.exists():
-                print(f"[OneShot-Test] Inferring {ds} deploy/{seed} on official test ({len(test_g.ids)} rows)...", flush=True)
+                print(f"[eval_s3_mid] Inferring {ds} deploy/{seed} on test split ({len(test_g.ids)} rows)...", flush=True)
                 ckpt = training._load(dep_dir / "checkpoint.pt")
                 model = build_mid_model(BACKBONE, ds, device, inject_at=INJECT_AT, variant=VARIANT, split_from=SPLIT_FROM)
                 training._restore(model, ckpt["weights"])
@@ -190,10 +190,10 @@ def main() -> None:
                     seed=seed, split="test", scale=scale, predictions_units="normalized",
                 )
                 protocol.atomic_json(res_path, result)
-                print(f"[OneShot-Test] Published {ds}/evaluation/test/{seed}/results.json", flush=True)
+                print(f"[eval_s3_mid] Published {ds}/evaluation/test/{seed}/results.json", flush=True)
 
-    # Build comprehensive Test report
-    lines = ["# Official One-Shot Test Summary — CoMoR-OnePass (Mid14 + Split4, Qwen2.5-7B)", ""]
+    # Build test summary report
+    lines = ["# Held-Out Test Summary — Stage 3_mid (Mid14 + Split4, Qwen2.5-7B)", ""]
     payload = {"backbone": BACKBONE, "variant": VARIANT, "inject_at": INJECT_AT, "split_from": 24, "split": "test", "datasets": {}}
 
     for ds in DATASETS:
@@ -318,7 +318,7 @@ def main() -> None:
 
     protocol.atomic_json(OUT_ROOT / "summary_test.json", payload)
     (OUT_ROOT / "summary_test.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"[OneShot-Test] Published {OUT_ROOT / 'summary_test.md'}", flush=True)
+    print(f"[eval_s3_mid] Published {OUT_ROOT / 'summary_test.md'}", flush=True)
 
 
 if __name__ == "__main__":

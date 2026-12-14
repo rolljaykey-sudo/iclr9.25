@@ -1,33 +1,31 @@
-# CoMoR OnePass V3 架构实验（MOSI 和 CH-SIMS）
+# CoMoR-OnePass v3 Architecture Ablation Report (CMU-MOSI and CH-SIMS)
 
-北京时间 2026-12-14 14:16:34 更新。已完成训练 160/160，完成测试的架构与数据集组合 20/20。
+This report documents the complete results of 160 training runs and 20 held-out control evaluations comparing `CoMoR-OnePass v3` (`V3`) against ten structural and optimization baselines on **CMU-MOSI** and **CH-SIMS**. For each control-dataset cell, five source-video-grouped cross-validation folds and three deployment seeds (`1111`, `2222`, `3333`) were trained under the same fold assignments, random seeds, and two-stage epoch horizons as `V3`. Out-of-fold calibration and static simplex weights were fitted independently for every control using training-split predictions only, and test metrics are averaged across the three deployment seeds.
 
-[实验结论与适用范围](findings.md)
+See [findings.md](findings.md) for an executive synthesis and [evidence.md](evidence.md) for modality-swap interventions, inter-branch error correlations, and pairwise contrasts among controls.
 
-## 运行情况
+## Control Configurations
 
-| 对照 | 说明 | MOSI | CH-SIMS |
-| --- | --- | --- | --- |
-| B1 | 单一 TAV 预测头 | 已评估 | 已评估 |
-| B2 | 同一个 TAV 隐状态，四个预测头 | 已评估 | 已评估 |
-| B3 | 四组独立 TAV 查询和高层 LoRA | 已评估 | 已评估 |
-| B4 | 纯文本和三组 TAV 查询 | 已评估 | 已评估 |
-| C1 | 标准下三角掩码和连续位置编号 | 已评估 | 已评估 |
-| C2 | 保留 V3 文本边及位置，放开多模态区因果连接 | 已评估 | 已评估 |
-| C3 | 仅开放 TA、TV 对两个音视频输入区的访问 | 已评估 | 已评估 |
-| D1 | 允许 K/V 梯度，持续联合训练 | 已评估 | 已评估 |
-| D2 | 阻断 K/V 梯度，持续联合训练 | 已评估 | 已评估 |
-| D3 | 允许 K/V 梯度，第二阶段冻结文本 | 已评估 | 已评估 |
+Across the tables below, `T`, `TA`, `TV`, and `TAV` denote the text-only, text-audio, text-video, and full text-audio-video coalition branches, and `K/V` refers to the attention key and value states of the clean text prefix.
 
-[文本依赖、音视频置换与成对架构对照](evidence.md)
+| Control | Architectural / Training Variant |
+| --- | --- |
+| B1 | Single full-input (`TAV`) prediction head |
+| B2 | Four prediction heads sharing one full-input (`TAV`) hidden state |
+| B3 | Four independent full-input (`TAV`) queries with role-split upper-layer LoRA |
+| B4 | Dedicated clean text head (`T`) plus three full-input (`TAV`) queries |
+| C1 | Standard lower-triangular causal attention mask with consecutive RoPE positions |
+| C2 | V3 clean-text edges and RoPE positions preserved; causal attention opened across the multimodal suffix |
+| C3 | Cross-modal visibility opened solely for `TA` and `TV` queries across both audio and visual banks |
+| D1 | Text `K/V` gradients enabled under continuous joint training (no stage-two text freeze) |
+| D2 | Text `K/V` gradients blocked under continuous joint training (no stage-two text freeze) |
+| D3 | Text `K/V` gradients enabled during stage one, with stage-two text freezing retained |
 
-每个格子需要 5 个按来源视频分组的训练折和 3 个部署种子，分母 8 不含原版 V3。每个实验复用原版相同折、初始化种子与两阶段时长。所有静态融合权重仅基于训练集折外预测，各对照独立拟合。结果按种子分别评分后取平均。
+## Retrained Controls and Static Fusion
 
-## 重训与静态融合
+In the table below, `Delta` is defined as `Control Test MAE - V3 Test MAE`, so positive values indicate lower error for `V3`. Confidence intervals are 95% paired percentile intervals over 5,000 resamples of test source videos. Controls on the same dataset share the same locked `V3` reference predictions.
 
-差值为对照 MAE 减去 V3 MAE，正值有利于 V3。区间为对来源视频进行 5,000 次配对重采样所得的 95% 区间。相同数据集的对照共享同一 V3 参考值。
-
-| 对照 | 数据集 | 验证 MAE | 测试 MAE | V3 测试 MAE | 差值 | 95% 区间 |
+| Control | Dataset | Valid MAE | Test MAE | V3 Test MAE | Delta | 95% CI |
 | --- | --- | --- | --- | --- | --- | --- |
 | B1 | MOSI | 0.52202 | 0.55696 | 0.53021 | 0.02675 | [+0.00658, +0.04851] |
 | B1 | CH-SIMS | 0.35295 | 0.34894 | 0.32062 | 0.02832 | [+0.00844, +0.04567] |
@@ -50,32 +48,30 @@
 | D3 | MOSI | 0.51175 | 0.52829 | 0.53021 | -0.00192 | [-0.00590, +0.00226] |
 | D3 | CH-SIMS | 0.35568 | 0.32178 | 0.32062 | 0.00116 | [-0.00769, +0.00912] |
 
-[各分支、等权融合与种子结果](comparisons.csv) · [纠错结果](arm_correction.csv)
+[Per-branch, equal-weight, and per-seed results](comparisons.csv) · [Polarity error-correction breakdown by control](arm_correction.csv)
 
-## 梯度和文本分支
+## Text-Branch LoRA Gradient Alignment
 
-记录部署训练中第 1 轮、文本冻结边界及可训练的末轮更新前，固定 16 个训练样本分成 4 批的文本 LoRA 梯度。分别使用文本及多模态的端点损失和极性监督，未包含 softmin。多模态梯度为零时余弦无定义。文本验证曲线仅用于观测，不参与选模。
+During deployment runs, we recorded text-LoRA parameter gradients on 16 fixed training clips (partitioned into 4 micro-batches) immediately prior to the optimizer step at epoch 1, at the stage-one text-freeze boundary, and at the final trainable epoch whenever text remained unfrozen. Gradient vectors were computed separately for the text loss and the multimodal endpoint + polarity supervision (excluding `SoftMin`); cosine similarity is undefined when the multimodal gradient norm on text LoRA parameters is identically zero. Per-epoch text validation trajectories were logged solely as diagnostics and were never used for checkpoint selection.
 
-| 对照 | 数据集 | 观测批次数 | 多模态梯度为零 | 负余弦次数 / 有效次数 | 平均余弦 |
+| Control | Dataset | Observed batches | Zero multimodal-gradient batches | Negative / defined cosines | Mean cosine |
 | --- | --- | --- | --- | --- | --- |
 | D1 | MOSI | 36 | 0 | 6/36 | +0.458 |
 | D1 | CH-SIMS | 36 | 0 | 11/36 | +0.325 |
-| D2 | MOSI | 36 | 36 | 无定义 | 无定义 |
-| D2 | CH-SIMS | 36 | 36 | 无定义 | 无定义 |
+| D2 | MOSI | 36 | 36 | Undefined | Undefined |
+| D2 | CH-SIMS | 36 | 36 | Undefined | Undefined |
 | D3 | MOSI | 24 | 0 | 8/24 | +0.378 |
 | D3 | CH-SIMS | 24 | 0 | 11/24 | +0.258 |
 
-同一批样本在不同训练轮和种子上重复测量。负余弦说明两种损失在这次观测中更新方向有冲突。这些观测无法单独确定阻断梯度对测试误差的影响。
+Because the same four diagnostic batches are revisited across epochs and seeds, negative cosine counts indicate episodes of opposing update directions between text and multimodal losses during training, though these gradient snapshots alone do not determine test-set error.
 
-[梯度](gradients.csv) · [逐轮文本 MAE](text_curves.csv)
+[Batch-level gradient logs](gradients.csv) · [Epoch-by-epoch text validation MAE](text_curves.csv) · [Cross-video modality swaps and branch shifts](perturbations.csv)
 
-[输入置换与分支可见性](perturbations.csv)沿用原 V3 跨视频配对，每一项使用相同批次的正常预测作为参照。
+## Fixed-Checkpoint Output Subsets (15 Combinations)
 
-## 固定 V3 检查点的 15 种输出组合
+Holding the trained `V3` checkpoints, temperature parameters, and branch score calibrations fixed, we refitted static convex weights on training out-of-fold predictions for all 15 non-empty subsets of `{T, TA, TV, TAV}`, collapsing duplicate fallback branches whenever a clip lacked audio or video sensors. Values show full test-set MAE (lower is better). Note that this experiment evaluates post-training readout selection rather than retraining with fewer branches.
 
-保留原来的温度和分数校准，逐个组合在训练集 OOF 上重新拟合静态权重，按实际传感器可用性合并重复的回退分支。表中是完整测试集的 MAE，越低越好。该实验只衡量输出取舍，无法单独判断训练时删除分支的影响。
-
-| 分支 | MOSI | CH-SIMS |
+| Retained branches | MOSI | CH-SIMS |
 | --- | --- | --- |
 | T | 0.53580 | 0.35882 |
 | TA | 0.54024 | 0.36307 |
@@ -93,25 +89,25 @@
 | TA+TV+TAV | 0.53330 | 0.31962 |
 | T+TA+TV+TAV | 0.53021 | 0.32062 |
 
-[所有拆分及配对区间](selected_subsets.csv) · [各数据集权重](baseline/)
+[All splits and paired bootstrap intervals](selected_subsets.csv) · [Fitted OOF simplex weights](baseline/)
 
-## 情感极性纠错
+## Sentiment Polarity Error Correction
 
-英文排除真值为零的样本，中文用全部样本，正值为正类。纠错率以文本预测错误数为分母，误改率以文本预测正确数为分母。净收益以全体纳入样本为分母，单位为百分点。对立子集指文本与至少一项音视频标注异号，不含该对模态中的零值。
+Following standard benchmark conventions, binary polarity on CMU-MOSI excludes neutral (`label == 0`) clips (`Non0`), whereas CH-SIMS includes all test clips with positive scores mapped to the positive class. The correction rate uses the number of `T`-head polarity errors as its denominator; the damage rate uses the number of correct `T`-head predictions; and net gain is expressed in percentage points (`pp`) across all evaluated clips in the stratum. The `Opposed` stratum on CH-SIMS comprises clips where the human unimodal text annotation and at least one unimodal audio or video annotation have strictly opposite signs (excluding zeros in that pair).
 
-| 数据集 | 范围 | 样本数 | 纠错率 | 误改率 | 净收益 | 95% 区间 |
+| Dataset | Stratum | Clips | Correction rate | Damage rate | Net gain (pp) | 95% CI (pp) |
 | --- | --- | --- | --- | --- | --- | --- |
-| MOSI | 全部 | 656 | 7.33% | 0.79% | +0.05 | [-0.76, +0.81] |
-| CH-SIMS | 全部 | 457 | 40.05% | 4.60% | +3.94 | [+1.25, +6.40] |
-| CH-SIMS | 对立 | 83 | 19.95% | 10.02% | -0.40 | [-4.12, +3.07] |
+| MOSI | All | 656 | 7.33% | 0.79% | +0.05 | [-0.76, +0.81] |
+| CH-SIMS | All | 457 | 40.05% | 4.60% | +3.94 | [+1.25, +6.40] |
+| CH-SIMS | Opposed | 83 | 19.95% | 10.02% | -0.40 | [-4.12, +3.07] |
 
-[三种子纠错和误改计数](selected_correction.csv)
+[Per-seed correction and damage counts](selected_correction.csv)
 
-## 计算效率
+## Inference Efficiency
 
-同一 GPU 和相同部署种子 1111。输入已在 GPU，含模态编码及所有对应输出头，不含分词、数据搬运和静态融合。每个数据集选完整验证样本按文本长度排序后的 25%、50%、75% 附近各一批。每条路径预热 3 次，随后随机交错计时 10 次。表格用 6 个批次的中位数。倍率是各批次方法延迟除以 OnePass 延迟的中位数，大于 1 表示 OnePass 更快。FLOPs 计入实际执行的稠密矩阵乘法和卷积，每乘加 2 次浮点操作。
+Latency benchmarks were run on a single RTX 3090 using deployment seed `1111` with pre-loaded GPU tensors, covering temporal modality encoders and all active readout heads while excluding tokenization, host-to-device transfer, and final scalar mixing. On each dataset, complete-modality validation clips were sorted by token length and sampled near the 25th, 50th, and 75th percentiles. Each execution strategy ran 3 warm-up passes followed by 10 randomly interleaved timed iterations; table entries report medians across the 6 dataset-quantile batches (peak memory and max score deviation report maxima). `Speedup vs. OnePass` is the median per-batch ratio `Method Latency / OnePass Latency`, so values above `1.000` indicate that `OnePass` is faster. FLOPs count executed dense GEMMs and convolutions (`2` FLOPs per multiply-add).
 
-| Batch | 方法 | 延迟 ms | 样本/秒 | 倍率 | 峰值 MiB | TFLOPs | 最大分数差 |
+| Batch | Execution path | Latency (ms) | Clips/s | Speedup vs. OnePass | Peak memory (MiB) | TFLOPs | Max score delta |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | OnePass | 117.759 | 8.492 | 1.000 | 13660.917 | 0.883 | 0.000 |
 | 1 | SingleTAV | 89.843 | 11.131 | 0.763 | 13655.736 | 0.294 | 0.006 |
@@ -129,13 +125,13 @@
 | 8 | Batch4 | 376.051 | 21.277 | 2.264 | 13943.320 | 20.292 | 0.030 |
 | 8 | SharedKV | 331.790 | 24.112 | 1.968 | 13743.019 | 8.209 | 0.077 |
 
-[分数据集计时](selected_efficiency.csv) · [原始重复观测](efficiency/)
+[Per-dataset timing breakdown](selected_efficiency.csv) · [Raw repeated benchmark observations](efficiency/)
 
-### 推理路径的数值复核
+### Numerical Consistency Across Execution Paths
 
-使用完整模态验证样本，种子 1111，Batch 8。同一份权重按对应路径分别计算结果。SingleTAV 与 OnePass 的 TAV 分支比较，其余与 OnePass 四分支融合比较。列出的误差和分数偏移均为各数据集原生量纲。低精度计算下改变序列形状会带来数值差异。
+Using identical seed-`1111` weights at batch size `8` across all complete-modality validation clips, we compared unpacked or alternative execution schedules against `OnePass` (`SingleTAV` is compared against the `OnePass` `TAV` head; `Sequential`, `Batch4`, and `SharedKV` are compared against four-branch fused `OnePass`). Small deviations arise from bf16 reduction order across differing tensor shapes, all reported in native dataset units.
 
-| 数据集 | 方法 | 样本 | MAE 差值 | 平均绝对分数差 | 最大绝对分数差 | 极性翻转率 |
+| Dataset | Execution path | Clips | MAE delta | Mean abs. score shift | Max abs. score shift | Polarity flip rate |
 | --- | --- | --- | --- | --- | --- | --- |
 | MOSI | SingleTAV | 229 | -0.002724 | 0.01076 | 0.08497 | 0.46% |
 | MOSI | Sequential | 229 | -0.001164 | 0.00799 | 0.06698 | 0.00% |
@@ -146,10 +142,10 @@
 | CH-SIMS | Batch4 | 456 | +0.000577 | 0.00419 | 0.03879 | 0.00% |
 | CH-SIMS | SharedKV | 456 | +0.000627 | 0.00574 | 0.07649 | 0.22% |
 
-[全验证集数值复核](selected_fidelity.csv)
+[Full validation numerical comparison](selected_fidelity.csv)
 
-## 解读限制
+## Scope and Attribution Limits
 
-B1 至 B3 的输出列是全模态预测头，B4 的第一列是文本头。B1 单头在存储时复制四列，B2 共享一个隐藏状态。B3 和 B4 共享 TAV 重放区，各自的查询互相不可见。B1 至 B3 不设置单独的纯文本监督。参数与目标存在差异，分支可见性的最直接对照是 C3。C1 同时改变位置编号。D1、D2 在原始文本学习率计划结束后保持最低学习率，持续文本监督。
+Within the `B` series, `B1`–`B3` supervise only full-input (`TAV`) predictions without a dedicated clean-text loss (`B1` duplicates its single output across the four storage slots; `B2` attaches four separate heads to one shared hidden vector; `B3` and `B4` allocate mutually masked queries over a shared `TAV` text-replay span, with `B4` keeping `T` as a clean text head). Because parameter count, query layout, and auxiliary supervision co-vary across `B1`–`B4`, `C3` serves as the cleanest single-factor test of cross-modal attention isolation, whereas `C1` simultaneously alters RoPE position indexing. In the `D` series, `D1` and `D2` maintain text supervision at the terminal minimum learning rate once the original stage-one text decay schedule finishes.
 
-原始测试结果在制定本次方案前已知，所有额外对照属于事后分析。未根据测试结果选取融合权重或训练时长。区间以现有训练种子与测试样本为条件，未作多重比较校正。英文与中文原生量纲不同。
+All ten controls were specified after baseline `V3` test scores had been sealed, though no test-split information entered model training, epoch selection, or readout fitting. Bootstrap intervals condition on the three trained deployment seeds and observed test videos without multiplicity adjustment, and native error magnitudes reflect different label ranges on CMU-MOSI (`[-3, 3]`) and CH-SIMS (`[-1, 1]`).
