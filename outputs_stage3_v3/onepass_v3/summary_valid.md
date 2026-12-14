@@ -1,4 +1,4 @@
-# CoMoR-OnePass v3 official validation
+# CoMoR-OnePass official validation
 
 | Dataset | Method | Native MAE, three-seed mean |
 | --- | --- | ---: |

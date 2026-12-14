@@ -1,6 +1,6 @@
-# CoMoR-OnePass v3 Architecture Ablation Report (CMU-MOSI and CH-SIMS)
+# CoMoR-OnePass Architecture Ablation Report (CMU-MOSI and CH-SIMS)
 
-This report documents the complete results of 160 training runs and 20 held-out control evaluations comparing `CoMoR-OnePass v3` (`V3`) against ten structural and optimization baselines on **CMU-MOSI** and **CH-SIMS**. For each control-dataset cell, five source-video-grouped cross-validation folds and three deployment seeds (`1111`, `2222`, `3333`) were trained under the same fold assignments, random seeds, and two-stage epoch horizons as `V3`. Out-of-fold calibration and static simplex weights were fitted independently for every control using training-split predictions only, and test metrics are averaged across the three deployment seeds.
+This report documents the complete results of 160 training runs and 20 held-out control evaluations comparing `CoMoR-OnePass` against ten structural and optimization baselines on **CMU-MOSI** and **CH-SIMS**. For each control-dataset cell, five source-video-grouped cross-validation folds and three deployment seeds (`1111`, `2222`, `3333`) were trained under the same fold assignments, random seeds, and two-stage epoch horizons as `CoMoR-OnePass`. Out-of-fold calibration and static simplex weights were fitted independently for every control using training-split predictions only, and test metrics are averaged across the three deployment seeds.
 
 See [findings.md](findings.md) for an executive synthesis and [evidence.md](evidence.md) for modality-swap interventions, inter-branch error correlations, and pairwise contrasts among controls.
 
@@ -15,7 +15,7 @@ Across the tables below, `T`, `TA`, `TV`, and `TAV` denote the text-only, text-a
 | B3 | Four independent full-input (`TAV`) queries with role-split upper-layer LoRA |
 | B4 | Dedicated clean text head (`T`) plus three full-input (`TAV`) queries |
 | C1 | Standard lower-triangular causal attention mask with consecutive RoPE positions |
-| C2 | V3 clean-text edges and RoPE positions preserved; causal attention opened across the multimodal suffix |
+| C2 | CoMoR-OnePass clean-text edges and RoPE positions preserved; causal attention opened across the multimodal suffix |
 | C3 | Cross-modal visibility opened solely for `TA` and `TV` queries across both audio and visual banks |
 | D1 | Text `K/V` gradients enabled under continuous joint training (no stage-two text freeze) |
 | D2 | Text `K/V` gradients blocked under continuous joint training (no stage-two text freeze) |
@@ -23,9 +23,9 @@ Across the tables below, `T`, `TA`, `TV`, and `TAV` denote the text-only, text-a
 
 ## Retrained Controls and Static Fusion
 
-In the table below, `Delta` is defined as `Control Test MAE - V3 Test MAE`, so positive values indicate lower error for `V3`. Confidence intervals are 95% paired percentile intervals over 5,000 resamples of test source videos. Controls on the same dataset share the same locked `V3` reference predictions.
+In the table below, `Delta` is defined as `Control Test MAE - CoMoR-OnePass Test MAE`, so positive values indicate lower error for `CoMoR-OnePass`. Confidence intervals are 95% paired percentile intervals over 5,000 resamples of test source videos. Controls on the same dataset share the same locked `CoMoR-OnePass` reference predictions.
 
-| Control | Dataset | Valid MAE | Test MAE | V3 Test MAE | Delta | 95% CI |
+| Control | Dataset | Valid MAE | Test MAE | CoMoR-OnePass Test MAE | Delta | 95% CI |
 | --- | --- | --- | --- | --- | --- | --- |
 | B1 | MOSI | 0.52202 | 0.55696 | 0.53021 | 0.02675 | [+0.00658, +0.04851] |
 | B1 | CH-SIMS | 0.35295 | 0.34894 | 0.32062 | 0.02832 | [+0.00844, +0.04567] |
@@ -69,7 +69,7 @@ Because the same four diagnostic batches are revisited across epochs and seeds, 
 
 ## Fixed-Checkpoint Output Subsets (15 Combinations)
 
-Holding the trained `V3` checkpoints, temperature parameters, and branch score calibrations fixed, we refitted static convex weights on training out-of-fold predictions for all 15 non-empty subsets of `{T, TA, TV, TAV}`, collapsing duplicate fallback branches whenever a clip lacked audio or video sensors. Values show full test-set MAE (lower is better). Note that this experiment evaluates post-training readout selection rather than retraining with fewer branches.
+Holding the trained `CoMoR-OnePass` checkpoints, temperature parameters, and branch score calibrations fixed, we refitted static convex weights on training out-of-fold predictions for all 15 non-empty subsets of `{T, TA, TV, TAV}`, collapsing duplicate fallback branches whenever a clip lacked audio or video sensors. Values show full test-set MAE (lower is better). Note that this experiment evaluates post-training readout selection rather than retraining with fewer branches.
 
 | Retained branches | MOSI | CH-SIMS |
 | --- | --- | --- |
@@ -148,4 +148,4 @@ Using identical seed-`1111` weights at batch size `8` across all complete-modali
 
 Within the `B` series, `B1`–`B3` supervise only full-input (`TAV`) predictions without a dedicated clean-text loss (`B1` duplicates its single output across the four storage slots; `B2` attaches four separate heads to one shared hidden vector; `B3` and `B4` allocate mutually masked queries over a shared `TAV` text-replay span, with `B4` keeping `T` as a clean text head). Because parameter count, query layout, and auxiliary supervision co-vary across `B1`–`B4`, `C3` serves as the cleanest single-factor test of cross-modal attention isolation, whereas `C1` simultaneously alters RoPE position indexing. In the `D` series, `D1` and `D2` maintain text supervision at the terminal minimum learning rate once the original stage-one text decay schedule finishes.
 
-All ten controls were specified after baseline `V3` test scores had been sealed, though no test-split information entered model training, epoch selection, or readout fitting. Bootstrap intervals condition on the three trained deployment seeds and observed test videos without multiplicity adjustment, and native error magnitudes reflect different label ranges on CMU-MOSI (`[-3, 3]`) and CH-SIMS (`[-1, 1]`).
+All ten controls were specified after baseline `CoMoR-OnePass` test scores had been sealed, though no test-split information entered model training, epoch selection, or readout fitting. Bootstrap intervals condition on the three trained deployment seeds and observed test videos without multiplicity adjustment, and native error magnitudes reflect different label ranges on CMU-MOSI (`[-3, 3]`) and CH-SIMS (`[-1, 1]`).

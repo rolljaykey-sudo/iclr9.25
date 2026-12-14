@@ -2,7 +2,7 @@
 
 [Per-seed records](per_seed.csv) · [Aggregated means and SDs](summary.csv) · [External baseline comparison](../paper_external_comparison.md)
 
-To control for base-model capacity relative to `ChatGLM3-6B` and `Llama-2-7B` baselines, this directory archives local three-seed (`1111`, `2222`, `3333`) reproductions of **MSE-Router** and **SentiLLM** built on the same frozen `Qwen2.5-7B` backbone used by `CoMoR-OnePass v3`. Every run selects its evaluation checkpoint strictly by minimum validation MAE (`mean ± sample SD` across the three seeds, `ddof = 1`).
+To control for base-model capacity relative to `ChatGLM3-6B` and `Llama-2-7B` baselines, this directory archives local three-seed (`1111`, `2222`, `3333`) reproductions of **MSE-Router** and **SentiLLM** built on the same frozen `Qwen2.5-7B` backbone used by `CoMoR-OnePass`. Every run selects its evaluation checkpoint strictly by minimum validation MAE (`mean ± sample SD` across the three seeds, `ddof = 1`).
 
 | Dataset | Method | Alignment | Valid MAE | Test MAE | Test Corr | Test Acc2 (%) | Test F1 (%) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |

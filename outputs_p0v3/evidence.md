@@ -1,17 +1,17 @@
 # Modality Reliance, Branch Diversity, and Paired Contrasts
 
-The analyses below examine saved test-set predictions on **CMU-MOSI** and **CH-SIMS** across `CoMoR-OnePass v3` (`V3`) and the ten retrained controls summarized in [report.md](report.md).
+The analyses below examine saved test-set predictions on **CMU-MOSI** and **CH-SIMS** across `CoMoR-OnePass` and the ten retrained controls summarized in [report.md](report.md).
 
 ## Static Simplex Weights and Output Subsets
 
-On both datasets, cross-validated dynamic routing assigned zero weight to the residual gate (`alpha = 0`), reducing `V3` to a static convex combination of its four calibrated coalition heads. The table below lists the out-of-fold simplex weights active when both audio and visual streams are present. Because every coalition branch conditions on the text transcript, the weight assigned to `T` alone does not measure total reliance on text.
+On both datasets, cross-validated dynamic routing assigned zero weight to the residual gate (`alpha = 0`), reducing `CoMoR-OnePass` to a static convex combination of its four calibrated coalition heads. The table below lists the out-of-fold simplex weights active when both audio and visual streams are present. Because every coalition branch conditions on the text transcript, the weight assigned to `T` alone does not measure total reliance on text.
 
 | Dataset | T | TA | TV | TAV |
 | --- | --- | --- | --- | --- |
 | MOSI | 55.81% | 0.00% | 24.76% | 19.42% |
 | CH-SIMS | 11.79% | 0.00% | 46.79% | 41.43% |
 
-Holding the trained `V3` branch predictions fixed and refitting static simplex weights on training out-of-fold predictions over selected subsets illustrates how the multimodal heads complement `T` at readout time (positive differences indicate higher test error than the full four-head simplex):
+Holding the trained `CoMoR-OnePass` branch predictions fixed and refitting static simplex weights on training out-of-fold predictions over selected subsets illustrates how the multimodal heads complement `T` at readout time (positive differences indicate higher test error than the full four-head simplex):
 
 | Dataset | Retained outputs | Test MAE | Subset minus full MAE | 95% CI |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Holding the trained `V3` branch predictions fixed and refitting static simplex w
 
 ## Cross-Video Audio-Visual Permutations
 
-To test whether `V3` relies on clip-aligned acoustic and visual evidence rather than treating non-verbal tokens as a static bias, we replaced audio, video, or both streams on complete-modality test clips with donor sequences drawn from different source videos while keeping the transcript unchanged. All shifts and MAE deltas are measured against unpermuted predictions from the same execution path.
+To test whether `CoMoR-OnePass` relies on clip-aligned acoustic and visual evidence rather than treating non-verbal tokens as a static bias, we replaced audio, video, or both streams on complete-modality test clips with donor sequences drawn from different source videos while keeping the transcript unchanged. All shifts and MAE deltas are measured against unpermuted predictions from the same execution path.
 
 | Dataset | Clips | Replaced input | Mean abs. prediction shift | MAE increase | 95% CI |
 | --- | --- | --- | --- | --- | --- |
@@ -39,15 +39,15 @@ To test whether `V3` relies on clip-aligned acoustic and visual evidence rather 
 | CH-SIMS | 457 | Video | 0.16835 | +0.06315 | [+0.04272, +0.08344] |
 | CH-SIMS | 457 | Audio and video | 0.17495 | +0.07014 | [+0.04973, +0.09031] |
 
-The same donor swaps also verify cross-modal branch isolation: in `V3`, replacing video leaves `TA` numerically unchanged (`0.000000`) and replacing audio leaves `TV` unchanged (`0.000000`), whereas relaxing the block-structured mask in `C1`–`C3` induces non-trivial cross-modal shifts in both branches. Whether strict branch isolation lowers fused test error is a separate empirical question addressed by the test-MAE comparisons in [report.md](report.md).
+The same donor swaps also verify cross-modal branch isolation: in `CoMoR-OnePass`, replacing video leaves `TA` numerically unchanged (`0.000000`) and replacing audio leaves `TV` unchanged (`0.000000`), whereas relaxing the block-structured mask in `C1`–`C3` induces non-trivial cross-modal shifts in both branches. Whether strict branch isolation lowers fused test error is a separate empirical question addressed by the test-MAE comparisons in [report.md](report.md).
 
 | Dataset | Architecture | `TA` shift under video swap | `TV` shift under audio swap |
 | --- | --- | --- | --- |
-| MOSI | V3 | 0.000000 | 0.000000 |
+| MOSI | CoMoR-OnePass | 0.000000 | 0.000000 |
 | MOSI | C1 | 0.072591 | 0.102891 |
 | MOSI | C2 | 0.060781 | 0.062128 |
 | MOSI | C3 | 0.056715 | 0.037884 |
-| CH-SIMS | V3 | 0.000000 | 0.000000 |
+| CH-SIMS | CoMoR-OnePass | 0.000000 | 0.000000 |
 | CH-SIMS | C1 | 0.077169 | 0.160728 |
 | CH-SIMS | C2 | 0.059223 | 0.063581 |
 | CH-SIMS | C3 | 0.032998 | 0.059451 |
@@ -56,15 +56,15 @@ The same donor swaps also verify cross-modal branch isolation: in `V3`, replacin
 
 ## Pairwise Branch Error Correlation
 
-On complete-modality test clips, we computed pairwise Pearson correlations among the per-clip absolute errors `|y_hat - y|` of the four output slots across all six branch pairs and averaged across the three deployment seeds. Lower correlation indicates less synchronous error magnitudes across branches—most notably on CH-SIMS, where `V3` (`0.674`) and `C3` (`0.684`) exhibit substantially more diverse branch errors than four unmasked `TAV` queries (`B3`, `0.946`) or a text head paired with three `TAV` queries (`B4`, `0.785`). Error diversity alone, however, does not guarantee a commensurate reduction in fused MAE.
+On complete-modality test clips, we computed pairwise Pearson correlations among the per-clip absolute errors `|y_hat - y|` of the four output slots across all six branch pairs and averaged across the three deployment seeds. Lower correlation indicates less synchronous error magnitudes across branches—most notably on CH-SIMS, where `CoMoR-OnePass` (`0.674`) and `C3` (`0.684`) exhibit substantially more diverse branch errors than four unmasked `TAV` queries (`B3`, `0.946`) or a text head paired with three `TAV` queries (`B4`, `0.785`). Error diversity alone, however, does not guarantee a commensurate reduction in fused MAE.
 
 | Dataset | Architecture | Clips | Mean pairwise error correlation |
 | --- | --- | --- | --- |
-| MOSI | V3 | 685 | 0.825 |
+| MOSI | CoMoR-OnePass | 685 | 0.825 |
 | MOSI | B3 | 685 | 0.972 |
 | MOSI | B4 | 685 | 0.848 |
 | MOSI | C3 | 685 | 0.824 |
-| CH-SIMS | V3 | 457 | 0.674 |
+| CH-SIMS | CoMoR-OnePass | 457 | 0.674 |
 | CH-SIMS | B3 | 457 | 0.946 |
 | CH-SIMS | B4 | 457 | 0.785 |
 | CH-SIMS | C3 | 457 | 0.684 |
@@ -78,19 +78,19 @@ Differences below report `MAE(first) - MAE(second)`, so positive values favor th
 | Dataset | Contrast | Architectural / training factor | MAE difference | 95% CI |
 | --- | --- | --- | --- | --- |
 | MOSI | B3 - B4 | Four full-input queries vs. dedicated text head with three full-input queries | +0.03850 | [+0.01951, +0.05929] |
-| MOSI | B4 - V3 | Three full-input multimodal queries vs. coalition-masked queries with text head retained | +0.00066 | [-0.00480, +0.00578] |
-| MOSI | C3 - V3 | Cross-modal access opened for TA and TV queries | +0.00189 | [-0.00266, +0.00645] |
+| MOSI | B4 - CoMoR-OnePass | Three full-input multimodal queries vs. coalition-masked queries with text head retained | +0.00066 | [-0.00480, +0.00578] |
+| MOSI | C3 - CoMoR-OnePass | Cross-modal access opened for TA and TV queries | +0.00189 | [-0.00266, +0.00645] |
 | MOSI | D1 - D2 | Unblocked vs. blocked text K/V gradients under continuous joint training | -0.00354 | [-0.00783, +0.00073] |
-| MOSI | D3 - V3 | Unblocked vs. blocked text K/V gradients under two-stage text freezing | -0.00192 | [-0.00590, +0.00226] |
+| MOSI | D3 - CoMoR-OnePass | Unblocked vs. blocked text K/V gradients under two-stage text freezing | -0.00192 | [-0.00590, +0.00226] |
 | MOSI | D1 - D3 | Continuous joint training vs. two-stage text freezing with K/V gradients enabled | +0.00078 | [-0.00345, +0.00490] |
-| MOSI | D2 - V3 | Continuous joint training vs. two-stage text freezing with K/V gradients blocked | +0.00239 | [-0.00148, +0.00646] |
+| MOSI | D2 - CoMoR-OnePass | Continuous joint training vs. two-stage text freezing with K/V gradients blocked | +0.00239 | [-0.00148, +0.00646] |
 | CH-SIMS | B3 - B4 | Four full-input queries vs. dedicated text head with three full-input queries | +0.00165 | [-0.00971, +0.01369] |
-| CH-SIMS | B4 - V3 | Three full-input multimodal queries vs. coalition-masked queries with text head retained | +0.01644 | [+0.00347, +0.02927] |
-| CH-SIMS | C3 - V3 | Cross-modal access opened for TA and TV queries | +0.00226 | [-0.00567, +0.00964] |
+| CH-SIMS | B4 - CoMoR-OnePass | Three full-input multimodal queries vs. coalition-masked queries with text head retained | +0.01644 | [+0.00347, +0.02927] |
+| CH-SIMS | C3 - CoMoR-OnePass | Cross-modal access opened for TA and TV queries | +0.00226 | [-0.00567, +0.00964] |
 | CH-SIMS | D1 - D2 | Unblocked vs. blocked text K/V gradients under continuous joint training | -0.00518 | [-0.01352, +0.00340] |
-| CH-SIMS | D3 - V3 | Unblocked vs. blocked text K/V gradients under two-stage text freezing | +0.00116 | [-0.00769, +0.00912] |
+| CH-SIMS | D3 - CoMoR-OnePass | Unblocked vs. blocked text K/V gradients under two-stage text freezing | +0.00116 | [-0.00769, +0.00912] |
 | CH-SIMS | D1 - D3 | Continuous joint training vs. two-stage text freezing with K/V gradients enabled | -0.00542 | [-0.01265, +0.00267] |
-| CH-SIMS | D2 - V3 | Continuous joint training vs. two-stage text freezing with K/V gradients blocked | +0.00092 | [-0.00325, +0.00528] |
+| CH-SIMS | D2 - CoMoR-OnePass | Continuous joint training vs. two-stage text freezing with K/V gradients blocked | +0.00092 | [-0.00325, +0.00528] |
 
 [Per-seed paired differences](paired_controls.csv)
 

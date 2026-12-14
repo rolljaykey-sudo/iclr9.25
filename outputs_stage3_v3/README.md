@@ -1,6 +1,6 @@
-# Four-Dataset Validation and Test Artifacts (`CoMoR-OnePass v3`)
+# Four-Dataset Validation and Test Artifacts (`CoMoR-OnePass`)
 
-This directory stores the cross-validation receipts, fitted out-of-fold readouts, RTX 3090 latency profiles, and held-out test evaluation artifacts for `CoMoR-OnePass v3` across **CMU-MOSI**, **CMU-MOSEI**, **CH-SIMS**, and **CH-SIMS v2**.
+This directory stores the cross-validation receipts, fitted out-of-fold readouts, RTX 3090 latency profiles, and held-out test evaluation artifacts for `CoMoR-OnePass` across **CMU-MOSI**, **CMU-MOSEI**, **CH-SIMS**, and **CH-SIMS v2**.
 
 ## Summary Reports
 
@@ -8,7 +8,7 @@ This directory stores the cross-validation receipts, fitted out-of-fold readouts
 | --- | --- |
 | [paper_external_comparison.md](paper_external_comparison.md) | Held-out test metrics across all four datasets compared against classical/Transformer MSA baselines, `MSE-Adapter`, multi-pass `CoMoR` (ICLR), and same-backbone `Qwen2.5-7B` baselines (`MSE-Router`, `SentiLLM`) |
 | [qwen25_7b_baselines/README.md](qwen25_7b_baselines/README.md) ([per-seed CSV](qwen25_7b_baselines/per_seed.csv), [summary CSV](qwen25_7b_baselines/summary.csv)) | Validation-selected 3-seed `Qwen2.5-7B` baseline records for `MSE-Router` and `SentiLLM` (including both unaligned and aligned CMU-MOSI runs) |
-| [test_summary.md](test_summary.md) ([JSON](test_summary.json)) | Detailed test-set breakdown comparing `CoMoR-OnePass v3` coalition heads, readout variants, and oracle upper bounds against internal single-pass and dual-7B development baselines, with 5,000-draw paired source-video bootstrap CIs |
+| [test_summary.md](test_summary.md) ([JSON](test_summary.json)) | Detailed test-set breakdown comparing `CoMoR-OnePass` coalition heads, readout variants, and oracle upper bounds against internal single-pass and dual-7B development baselines, with 5,000-draw paired source-video bootstrap CIs |
 | [onepass_v3/summary_valid.md](onepass_v3/summary_valid.md) ([JSON](onepass_v3/summary_valid.json)) | Validation-set MAE across all readout variants and live RTX 3090 end-to-end latency ratios relative to `Stage 2 Dual-7B` |
 | [onepass_v3/protocol.json](onepass_v3/protocol.json) | SHA-256 manifest binding the `Qwen2.5-7B` configuration, dataset digests, and `comor_v2/stage3_v3/` source files |
 

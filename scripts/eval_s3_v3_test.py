@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Held-out 4-dataset test evaluation for CoMoR-OnePass v3 against internal baselines.
+"""Held-out 4-dataset test evaluation for CoMoR-OnePass against internal baselines.
 
 Evaluates locked validation-selected checkpoints and out-of-fold readout fits without
 retraining or refitting on the test split:
@@ -252,7 +252,7 @@ def _fmt_row(label: str, entry: dict, english: bool) -> str:
 def publish_summary(reports: dict[str, dict]) -> None:
     display = {"mosi": "CMU-MOSI", "mosei": "CMU-MOSEI", "sims": "CH-SIMS", "simsv2": "CH-SIMS v2"}
     lines = [
-        "# CoMoR-OnePass v3 Held-Out Test Summary Across Four Datasets",
+        "# CoMoR-OnePass Held-Out Test Summary Across Four Datasets",
         "",
         "All models below are evaluated on the unaligned held-out test splits using validation-selected checkpoints and 5-fold source-video-grouped out-of-fold readout fits across deployment seeds `1111`, `2222`, and `3333`. Confidence intervals use 5,000 paired bootstrap draws over source videos.",
         "",
@@ -260,7 +260,7 @@ def publish_summary(reports: dict[str, dict]) -> None:
         "",
         "## Test MAE Overview (Native Scale ↓)",
         "",
-        "| Dataset | Dual-7B (`2×7B`) | Stage 3_mid Pure-7B (`S_static`) | Stage 3_mid + Probe (`R_anchor`) | Combo 1 (`U4_R_CU`) | Combo 2 (`U4_R_CU`) | CoMoR-OnePass v3 (`R_CU`) |",
+        "| Dataset | Dual-7B (`2×7B`) | Stage 3_mid Pure-7B (`S_static`) | Stage 3_mid + Probe (`R_anchor`) | Combo 1 (`U4_R_CU`) | Combo 2 (`U4_R_CU`) | CoMoR-OnePass (`R_CU`) |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for ds in DATASETS:
@@ -281,7 +281,7 @@ def publish_summary(reports: dict[str, dict]) -> None:
         lines.extend([
             f"## {display[ds]} Test Split (n={r['n']})",
             "",
-            f"Median RTX 3090 latency relative to Stage 2 Dual-7B: Stage 3_mid B1 `{r['latency_mid14']['1']:.4f}x` · Combo 2 B1 `{r['latency_combo2']['1']:.4f}x` · OnePass v3 B1 `{r['latency_v3']['1']:.4f}x` (B4 `{r['latency_v3']['4']:.4f}x`).",
+            f"Median RTX 3090 latency relative to Stage 2 Dual-7B: Stage 3_mid B1 `{r['latency_mid14']['1']:.4f}x` · Combo 2 B1 `{r['latency_combo2']['1']:.4f}x` · CoMoR-OnePass B1 `{r['latency_v3']['1']:.4f}x` (B4 `{r['latency_v3']['4']:.4f}x`).",
             "",
         ])
         if english:
@@ -302,7 +302,7 @@ def publish_summary(reports: dict[str, dict]) -> None:
         lines.append(_fmt_row("Combo 2 Pure-7B (`S_R_CU`)", b["Combo2_Pure7B_S_R_CU"], english))
         lines.append(_fmt_row("Combo 2 + Probe (`U4_R_CU`)", b["Combo2_U4_R_CU"], english))
         for k in ("T", "TA", "TV", "TAV", "Static_Simplex", "R_C", "R_U", "R_CU", "Oracle_2_hard", "Oracle_4_hard"):
-            label = f"**OnePass v3 `{k}`**" if k == "R_CU" else f"OnePass v3 `{k}`"
+            label = f"**CoMoR-OnePass `{k}`**" if k == "R_CU" else f"CoMoR-OnePass `{k}`"
             lines.append(_fmt_row(label, r["v3"]["methods"][k], english))
         lines.extend([
             "",
@@ -323,7 +323,8 @@ def publish_summary(reports: dict[str, dict]) -> None:
             cval = paired_map[cname]
             ci = cval["ci95"]
             ci_s = f"[{ci[0]:+.5f}, {ci[1]:+.5f}]" if ci else "—"
-            lines.append(f"| {cname} | {cval['mean']:+.5f} {ci_s} | {cval['positive_seeds']}/3 |")
+            display_name = cname.replace("V3_R_CU over ", "CoMoR-OnePass (`R_CU`) over ")
+            lines.append(f"| {display_name} | {cval['mean']:+.5f} {ci_s} | {cval['positive_seeds']}/3 |")
         lines.append("")
 
     protocol.atomic_json(V3_TEST_ROOT / "test_summary.json", dict(split="test", complete=True, datasets=reports))
