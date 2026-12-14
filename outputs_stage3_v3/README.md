@@ -6,7 +6,7 @@ This directory stores the cross-validation receipts, fitted out-of-fold readouts
 
 | File | Contents |
 | --- | --- |
-| [paper_external_comparison.md](paper_external_comparison.md) | Held-out test metrics across all four datasets compared against classical/Transformer MSA baselines, `MSE-Adapter`, multi-pass `CoMoR` (ICLR), and same-backbone `Qwen2.5-7B` baselines (`MSE-Router`, `SentiLLM`) |
+| [paper_external_comparison.md](paper_external_comparison.md) | Held-out test metrics across all four datasets compared against published non-LLM and LLM-adapter MSA baselines (`MSE-Adapter`, `SentiLLM`) and the internal `Qwen2.5-7B` `MSE-Router` baseline |
 | [qwen25_7b_baselines/README.md](qwen25_7b_baselines/README.md) ([per-seed CSV](qwen25_7b_baselines/per_seed.csv), [summary CSV](qwen25_7b_baselines/summary.csv)) | Validation-selected 3-seed `Qwen2.5-7B` baseline records for `MSE-Router` and `SentiLLM` (including both unaligned and aligned CMU-MOSI runs) |
 | [test_summary.md](test_summary.md) ([JSON](test_summary.json)) | Detailed test-set breakdown comparing `CoMoR-OnePass` coalition heads, readout variants, and oracle upper bounds against internal single-pass and dual-7B development baselines, with 5,000-draw paired source-video bootstrap CIs |
 | [onepass_v3/summary_valid.md](onepass_v3/summary_valid.md) ([JSON](onepass_v3/summary_valid.json)) | Validation-set MAE across all readout variants and live RTX 3090 end-to-end latency ratios relative to `Stage 2 Dual-7B` |

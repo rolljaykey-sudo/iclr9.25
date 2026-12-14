@@ -1,11 +1,11 @@
-# CoMoR-OnePass vs. External Baselines and CoMoR (ICLR)
+# CoMoR-OnePass vs. Published and Same-Backbone Baselines
 
 ## Benchmark Provenance and Evaluation Protocol
 
-- **Non-LLM Multimodal Baselines (`TFN`, `LMF`, `MFN`, `MulT`, `MISA`, `Self-MM`, `TETFN`, `CENET`, `MLF-DNN`, `MTFN`, `MLMF`, `ALMT`, `CICA`)**: Reported from standard MMSA benchmark tables and verified local MMSA reproductions on the unaligned splits.
-- **Same-Backbone LLM Baselines (`MSE-Router` and `SentiLLM` on `Qwen2.5-7B`)**: Evaluated across seeds `1111`, `2222`, and `3333` using validation-MAE checkpoint selection on unaligned inputs; see [`qwen25_7b_baselines/README.md`](qwen25_7b_baselines/README.md) for per-seed tables, preprocessing notes, and the separate aligned CMU-MOSI `SentiLLM` run.
-- **LLM Adapter Baselines (`MSE-Adapter` on `ChatGLM3-6B` / `Llama-2-7B` / `Qwen-1.8B`) and `CoMoR (ICLR, ChatGLM3-6B)`**: Aggregated across multi-seed runs (`mean ± sample SD`, `ddof=1`). Note that the earlier `CoMoR (ICLR)` setup relied on multi-pass autoregressive text generation and 40-epoch test-MAE checkpoint selection, whereas `CoMoR-OnePass` selects checkpoints and fits readout parameters using only training and validation splits (`train/valid`) and performs inference in a single non-generative forward pass.
-- **`CoMoR-OnePass` (`Qwen2.5-7B`, Single-Pass)**: Computed directly from [`test_summary.json`](test_summary.json) across deployment seeds `1111`, `2222`, and `3333`.
+- **Published Non-LLM Multimodal Baselines (`TFN`, `LMF`, `MFN`, `MulT`, `MISA`, `Self-MM`, `TETFN`, `CENET`, `MLF-DNN`, `MTFN`, `MLMF`, `ALMT`, `CICA`)**: Reported from standard MMSA benchmark tables and verified local MMSA reproductions on the unaligned splits.
+- **Published LLM Adapter Baselines (`MSE-Adapter` on `ChatGLM3-6B` / `Llama-2-7B` / `Qwen-1.8B`; `SentiLLM` on `Qwen2.5-7B`)**: Multi-seed reproductions aggregated as `mean ± sample SD` (`ddof = 1`).
+- **Internal Same-Backbone Baseline (`MSE-Router` on `Qwen2.5-7B`)**: Earlier internal routing baseline evaluated across seeds `1111`, `2222`, and `3333` with validation-MAE checkpoint selection on unaligned inputs. See [`qwen25_7b_baselines/README.md`](qwen25_7b_baselines/README.md) for per-seed tables of both `Qwen2.5-7B` baselines (`SentiLLM` and `MSE-Router`), preprocessing notes, and the separate aligned CMU-MOSI `SentiLLM` run.
+- **`CoMoR-OnePass` (`Qwen2.5-7B`, Single-Pass)**: Computed directly from [`test_summary.json`](test_summary.json) across deployment seeds `1111`, `2222`, and `3333` with validation-only checkpoint selection and out-of-fold readout fitting.
 
 ## 1. CMU-MOSI Test Set (`n = 686`, Unaligned)
 
@@ -19,11 +19,9 @@
 | Non-LLM | TETFN | 0.708 | 0.798 | 85.37 | 85.33 | 83.24 | 83.13 | 53.64 | 45.77 |
 | Non-LLM | Self-MM | 0.708 | 0.796 | 85.46 | 85.43 | 83.44 | 83.36 | 53.47 | 46.67 |
 | LLM Adapter | MSE-Adapter (ChatGLM3-6B) | 0.672 ± 0.012 | 0.834 ± 0.010 | 88.38 ± 1.68 | 88.30 ± 1.78 | 87.08 ± 0.35 | 87.06 ± 0.38 | 55.66 ± 1.94 | 46.38 ± 1.58 |
-| LLM Multi-Pass | CoMoR (ICLR, ChatGLM3-6B) | 0.581 ± 0.013 | 0.864 ± 0.003 | 89.28 ± 0.32 | 89.21 ± 0.34 | **88.34 ± 0.29** | **88.32 ± 0.27** | 59.96 ± 0.97 | 52.43 ± 0.74 |
-| LLM Baseline | MSE-Router (Qwen2.5-7B) | 0.5613 ± 0.0088 | 0.8749 ± 0.0008 | 87.55 ± 0.69 | 87.39 ± 0.75 | 88.00 ± 0.68 | 88.00 ± 0.65 | **61.13 ± 1.06** | **52.97 ± 1.32** |
-| LLM Baseline | SentiLLM (Qwen2.5-7B) | 0.5852 ± 0.0171 | 0.8747 ± 0.0046 | **89.68 ± 0.72** | **89.69 ± 0.69** | 87.46 ± 0.81 | 87.43 ± 0.78 | 57.92 ± 0.80 | 49.27 ± 0.67 |
+| Internal Baseline | MSE-Router (Qwen2.5-7B) | 0.5613 ± 0.0088 | 0.8749 ± 0.0008 | 87.55 ± 0.69 | 87.39 ± 0.75 | **88.00 ± 0.68** | **88.00 ± 0.65** | **61.13 ± 1.06** | **52.97 ± 1.32** |
+| LLM Adapter | SentiLLM (Qwen2.5-7B) | 0.5852 ± 0.0171 | 0.8747 ± 0.0046 | **89.68 ± 0.72** | **89.69 ± 0.69** | 87.46 ± 0.81 | 87.43 ± 0.78 | 57.92 ± 0.80 | 49.27 ± 0.67 |
 | **LLM One-Pass** | **CoMoR-OnePass (Qwen2.5-7B)** | **0.530 ± 0.005** (0.5302) | **0.894** (0.8939) | 89.63 | 89.65 | 87.71 | 87.68 | 60.98 | 52.19 |
-| Difference | CoMoR-OnePass vs. CoMoR (ICLR) | -0.0508 | +0.0301 | +0.35 | +0.44 | -0.63 | -0.64 | +1.02 | -0.24 |
 | Difference | CoMoR-OnePass vs. MSE-Adapter | -0.1422 | +0.0596 | +1.25 | +1.35 | +0.63 | +0.62 | +5.32 | +5.81 |
 
 ## 2. CMU-MOSEI Test Set (`n = 4,659`, Unaligned)
@@ -41,14 +39,12 @@
 | Non-LLM | CENET | 0.526 | 0.778 | 86.38 | 86.32 | 83.52 | 83.85 | 56.15 | 54.26 |
 | LLM Adapter | MSE-Adapter (Qwen-1.8B) | 0.563 ± 0.035 | 0.721 ± 0.038 | 73.09 ± 2.84* | 73.35 ± 2.90* | 84.03 ± 1.33 | 83.55 ± 1.42 | 53.81 ± 2.01 | 52.00 ± 1.85 |
 | LLM Adapter | MSE-Adapter (ChatGLM3-6B) | 0.516 ± 0.018 | 0.786 ± 0.020 | 74.80 ± 3.30* | 75.01 ± 3.44* | 86.61 ± 0.63 | 86.31 ± 0.91 | 56.89 ± 1.06 | 54.81 ± 1.13 |
-| LLM Adapter | MSE-Adapter (Llama-2-7B) | 0.507 ± 0.005 | 0.787 ± 0.004 | 74.74 ± 0.96* | 74.98 ± 1.00* | 86.74 ± 0.29 | 86.51 ± 0.32 | 57.69 ± 0.65 | 55.57 ± 0.54 |
-| LLM Multi-Pass | CoMoR (ICLR, ChatGLM3-6B) | 0.493 ± 0.003 | 0.796 ± 0.003 | 75.08 ± 2.12* | 75.33 ± 2.21* | **86.88 ± 0.56** | **86.72 ± 0.43** | 57.78 ± 0.21 | 55.92 ± 0.23 |
-| LLM Baseline | SentiLLM (Qwen2.5-7B) | 0.4974 ± 0.0034 | 0.8094 ± 0.0025 | 87.50 ± 0.59 | 87.50 ± 0.60 | 82.81 ± 0.87 | 83.32 ± 0.75 | 57.59 ± 0.54 | 55.76 ± 0.67 |
+| LLM Adapter | MSE-Adapter (Llama-2-7B) | 0.507 ± 0.005 | 0.787 ± 0.004 | 74.74 ± 0.96* | 74.98 ± 1.00* | **86.74 ± 0.29** | **86.51 ± 0.32** | 57.69 ± 0.65 | 55.57 ± 0.54 |
+| LLM Adapter | SentiLLM (Qwen2.5-7B) | 0.4974 ± 0.0034 | 0.8094 ± 0.0025 | 87.50 ± 0.59 | 87.50 ± 0.60 | 82.81 ± 0.87 | 83.32 ± 0.75 | 57.59 ± 0.54 | 55.76 ± 0.67 |
 | **LLM One-Pass** | **CoMoR-OnePass (Qwen2.5-7B)** | **0.460 ± 0.0004** (0.4600) | **0.838** (0.8377) | **89.16** | **89.12** | 85.66 | 85.97 | **59.87** | **57.84** |
-| Difference | CoMoR-OnePass vs. CoMoR (ICLR) | -0.0332 | +0.0416 | +14.08 | +13.79 | -1.22 | -0.75 | +2.09 | +1.92 |
 | Difference | CoMoR-OnePass vs. MSE-Adapter (GLM3) | -0.0562 | +0.0515 | +14.36 | +14.11 | -0.95 | -0.34 | +2.98 | +3.03 |
 
-*\*Note on MOSEI `Non0` metrics: Autoregressive token-decoding models (`MSE-Adapter` and `CoMoR (ICLR)`) frequently emit the literal string `"0.0"` on low-intensity clips. Under MMSA's strict `Non0` decision boundary (`pred > 0` on nonzero ground-truth clips), exact `0.0` predictions are mapped to the negative class (whereas `Has0` uses `pred >= 0`). Replacing string decoding with a continuous distributional expectation in `CoMoR-OnePass` avoids discrete zero-bin quantization.*
+*\*Note on MOSEI `Non0` metrics: Autoregressive token-decoding models (`MSE-Adapter`) frequently emit the literal string `"0.0"` on low-intensity clips. Under MMSA's strict `Non0` decision boundary (`pred > 0` on nonzero ground-truth clips), exact `0.0` predictions are mapped to the negative class (whereas `Has0` uses `pred >= 0`). Replacing string decoding with a continuous distributional expectation in `CoMoR-OnePass` avoids discrete zero-bin quantization.*
 
 ## 3. CH-SIMS Test Set (`n = 457`, Unaligned)
 
@@ -63,10 +59,8 @@
 | Non-LLM | MLF-DNN | 0.396 | 0.665 | 80.44 | 80.28 | 69.37 | 40.22 |
 | Non-LLM | MTFN | 0.395 | 0.666 | 81.09 | 81.01 | 68.80 | 40.31 |
 | LLM Adapter | MSE-Adapter (ChatGLM3-6B) | 0.395 ± 0.022 | 0.626 ± 0.027 | 79.47 ± 2.37 | 77.39 ± 3.48 | 62.80 ± 3.69 | 41.62 ± 2.34 |
-| LLM Multi-Pass | CoMoR (ICLR, ChatGLM3-6B) | 0.349 ± 0.009 | 0.684 ± 0.012 | 81.98 ± 1.76 | 80.82 ± 2.30 | 66.89 ± 2.85 | 48.14 ± 3.80 |
-| LLM Baseline | SentiLLM (Qwen2.5-7B) | 0.4238 ± 0.0095 | 0.6207 ± 0.0201 | 79.80 ± 0.88 | 79.71 ± 0.86 | 67.54 ± 0.88 | 40.92 ± 0.95 |
+| LLM Adapter | SentiLLM (Qwen2.5-7B) | 0.4238 ± 0.0095 | 0.6207 ± 0.0201 | 79.80 ± 0.88 | 79.71 ± 0.86 | 67.54 ± 0.88 | 40.92 ± 0.95 |
 | **LLM One-Pass** | **CoMoR-OnePass (Qwen2.5-7B)** | **0.321 ± 0.004** (0.3206) | **0.765** (0.7653) | **84.83** | **85.06** | **73.89** | **53.76** |
-| Difference | CoMoR-OnePass vs. CoMoR (ICLR) | -0.0286 | +0.0810 | +2.85 | +4.24 | +7.00 | +5.62 |
 | Difference | CoMoR-OnePass vs. MSE-Adapter | -0.0740 | +0.1398 | +5.36 | +7.67 | +11.09 | +12.14 |
 
 ## 4. CH-SIMS v2 Test Set (`n = 1,034`, Unaligned)
@@ -81,9 +75,7 @@
 | Non-LLM | MTFN | 0.293 | 0.720 | 80.43 | 80.50 | 73.71 | 56.05 |
 | Non-LLM | MulT | 0.291 | 0.738 | 80.68 | 80.73 | 73.19 | 54.81 |
 | LLM Adapter | MSE-Adapter (ChatGLM3-6B) | 0.306 ± 0.023 | 0.705 ± 0.032 | 81.43 ± 2.15 | 81.30 ± 2.19 | 75.22 ± 2.84 | 53.91 ± 3.14 |
-| LLM Multi-Pass | CoMoR (ICLR, ChatGLM3-6B) | 0.271 ± 0.010 | 0.752 ± 0.017 | 83.88 ± 0.49 | 83.76 ± 0.47 | 77.53 ± 0.62 | 58.38 ± 0.11 |
-| LLM Baseline | MSE-Router (Qwen2.5-7B) | 0.2847 ± 0.0081 | 0.7277 ± 0.0092 | 82.33 ± 0.46 | 82.15 ± 0.58 | 76.47 ± 0.90 | 58.03 ± 1.31 |
-| LLM Baseline | SentiLLM (Qwen2.5-7B) | 0.3146 ± 0.0031 | 0.6984 ± 0.0058 | 78.92 ± 1.05 | 79.00 ± 1.03 | 72.99 ± 0.50 | 50.19 ± 0.35 |
+| Internal Baseline | MSE-Router (Qwen2.5-7B) | 0.2847 ± 0.0081 | 0.7277 ± 0.0092 | 82.33 ± 0.46 | 82.15 ± 0.58 | 76.47 ± 0.90 | 58.03 ± 1.31 |
+| LLM Adapter | SentiLLM (Qwen2.5-7B) | 0.3146 ± 0.0031 | 0.6984 ± 0.0058 | 78.92 ± 1.05 | 79.00 ± 1.03 | 72.99 ± 0.50 | 50.19 ± 0.35 |
 | **LLM One-Pass** | **CoMoR-OnePass (Qwen2.5-7B)** | **0.242 ± 0.005** (0.2415) | **0.794** (0.7941) | **84.72** | **84.80** | **78.72** | **62.99** |
-| Difference | CoMoR-OnePass vs. CoMoR (ICLR) | -0.0297 | +0.0424 | +0.84 | +1.04 | +1.19 | +4.61 |
 | Difference | CoMoR-OnePass vs. MSE-Adapter | -0.0641 | +0.0890 | +3.29 | +3.50 | +3.50 | +9.08 |
