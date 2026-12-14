@@ -1,0 +1,127 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 126,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 1.2549843572393413,
+      "n": 1094,
+      "seconds": 80.21134501509368,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 111,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 1.0255079589770524,
+      "n": 1094,
+      "seconds": 79.92316832952201,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 110,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9076496800458845,
+      "n": 1094,
+      "seconds": 79.85473567247391,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 97,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8120294849659014,
+      "n": 1094,
+      "seconds": 79.86012177728117,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 133,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.68792777014062,
+      "n": 1094,
+      "seconds": 80.09806101582944,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 114,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.588451119688028,
+      "n": 1094,
+      "seconds": 80.01592452451587,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 115,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5109380544376112,
+      "n": 1094,
+      "seconds": 80.02390512824059,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 100,
+      "epoch": 8,
+      "grad": [],
+      "joint": true,
+      "loss": 0.45218713634683183,
+      "n": 1094,
+      "seconds": 80.04183564707637,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 104,
+      "epoch": 9,
+      "grad": [],
+      "joint": true,
+      "loss": 0.40411412036233674,
+      "n": 1094,
+      "seconds": 80.0161194074899,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 106,
+      "epoch": 10,
+      "grad": [],
+      "joint": true,
+      "loss": 0.38291906472806303,
+      "n": 1094,
+      "seconds": 79.72976140119135,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "B2",
+    "clocks": [
+      5,
+      10
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "f735b9ecd55efd3920fce30345350ff916d2deaf107238e947aa5739792e20c3",
+    "held": "20e5f9bfe21a98088f2d521f7266cc59cd3a3175ef1b0e4fbce4d86bdb6d686a",
+    "index": 2,
+    "kind": "oof",
+    "p0_version": "1726e235fa30dc80591c5f17ebd932ae856a5f97c1ce18cb782a6d689cfc3a04",
+    "seed": 12028,
+    "stop": null
+  },
+  "n_fit": 1094,
+  "peak_bytes": 17703949824,
+  "sha256": {
+    "held.npz": "0f02e6c39d57088aa85d9e8afc871935f31ea70258367f9779e591d11b81549b"
+  },
+  "trainable": 14287076
+}

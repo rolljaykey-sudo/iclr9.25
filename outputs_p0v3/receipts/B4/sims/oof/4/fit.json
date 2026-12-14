@@ -1,0 +1,107 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 115,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 1.2136902704726171,
+      "n": 1096,
+      "seconds": 88.57851937226951,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 1.044681898868867,
+      "n": 1096,
+      "seconds": 87.5501346886158,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 120,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.989549447693964,
+      "n": 1096,
+      "seconds": 87.78839315660298,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 124,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8804780119744531,
+      "n": 1096,
+      "seconds": 87.53910597600043,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 108,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8095640525983198,
+      "n": 1096,
+      "seconds": 87.37157947570086,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6981276307445373,
+      "n": 1096,
+      "seconds": 87.28514363989234,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 107,
+      "epoch": 7,
+      "grad": [],
+      "joint": false,
+      "loss": 0.37317565262970265,
+      "n": 1096,
+      "seconds": 77.10159792378545,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 100,
+      "epoch": 8,
+      "grad": [],
+      "joint": false,
+      "loss": 0.31577226530461416,
+      "n": 1096,
+      "seconds": 76.83860070258379,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "B4",
+    "clocks": [
+      6,
+      8
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "037e347e92cad6e1b1642a2685c48c22f88597f41751d487172b8a9bde5aab9e",
+    "held": "9e0588b07d3d43695769124fe7d862eea236c10aa24c1062032787dd35c5ee7e",
+    "index": 4,
+    "kind": "oof",
+    "p0_version": "07dca960f4432a5a46e6ea71318e157b8bef7d55d34b9ee7fa74b97d7d4e52d6",
+    "seed": 12030,
+    "stop": null
+  },
+  "n_fit": 1096,
+  "peak_bytes": 18075984896,
+  "sha256": {
+    "held.npz": "1e12e16a9412bf5831104e3bf60d05c2423147ca316d873b4915fbd22f0e423f"
+  },
+  "trainable": 20986092
+}

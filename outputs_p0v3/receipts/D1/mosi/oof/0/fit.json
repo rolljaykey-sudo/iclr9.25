@@ -1,0 +1,117 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 94,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.651121676780697,
+      "n": 1027,
+      "seconds": 89.01841884478927,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 93,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5156641729618582,
+      "n": 1027,
+      "seconds": 89.10453582182527,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.45993670545511145,
+      "n": 1027,
+      "seconds": 89.81159955263138,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 90,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.41640430569880893,
+      "n": 1027,
+      "seconds": 86.5317638553679,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 102,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.39507510140900953,
+      "n": 1027,
+      "seconds": 90.26433010399342,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 97,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3767467336738237,
+      "n": 1027,
+      "seconds": 90.13915881887078,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 106,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.36556769258904015,
+      "n": 1027,
+      "seconds": 89.50135173276067,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 110,
+      "epoch": 8,
+      "grad": [],
+      "joint": true,
+      "loss": 0.35092554549743743,
+      "n": 1027,
+      "seconds": 85.79901806265116,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 94,
+      "epoch": 9,
+      "grad": [],
+      "joint": true,
+      "loss": 0.33999463709791305,
+      "n": 1027,
+      "seconds": 83.87876207381487,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "D1",
+    "clocks": [
+      6,
+      9
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "30ccb3522cbc9d503e89e67f42cb4520e718d443a96fc8cfe6ab8e140eb313c0",
+    "held": "380f4cd27c9e9c8790cc0cf93cc32d706856e34b8bd4f672db2d8d63c14ff3bc",
+    "index": 0,
+    "kind": "oof",
+    "p0_version": "125c953606afec0c8513b8a7f114cf090c0a2fb7fd4c178b8ad322d438539a7d",
+    "seed": 12026,
+    "stop": null
+  },
+  "n_fit": 1027,
+  "peak_bytes": 18772593664,
+  "sha256": {
+    "held.npz": "9bd427abec2d4897fb712ead436f624cf7a80aa747fe7242635af87a32b8e5fd"
+  },
+  "trainable": 20446704
+}

@@ -2,6 +2,23 @@
 
 This branch archives the **`CoMoR-OnePass v3`** codebase (`comor_v2/stage3_v3/`), unit/causality tests (`tests/test_s3_v3.py`), training & read-only evaluation scripts (`scripts/run_s3_v3.py`, `scripts/eval_s3_v3_test.py`), and complete 4-dataset **Official Validation** & **Official Test** result artifacts (`outputs_stage3_v3/`).
 
+## P0 architecture ablations on MOSI and CH-SIMS
+
+[Findings](outputs_p0v3/findings.md) · [Full report](outputs_p0v3/report.md) · [Paired analyses](outputs_p0v3/evidence.md) · [Results CSV](outputs_p0v3/comparisons.csv) · [Code and verification](p0v3/README.md)
+
+Ten controls were trained on each dataset with five grouped folds and three deployment seeds. Both V3 baselines use static fusion with zero dynamic router mixing. Test MAE is averaged across seeds. Lower values are better.
+
+| Model | MOSI | CH-SIMS |
+| --- | ---: | ---: |
+| V3 text head | 0.53580 | 0.35882 |
+| B1 · Single full-input head | 0.55696 | 0.34894 |
+| B2 · Four heads on one full-input representation | 0.56993 | 0.33666 |
+| B3 · Four full-input queries | 0.56938 | 0.33871 |
+| B4 · Text head and three full-input queries | 0.53088 | 0.33706 |
+| V3 · Static fusion | 0.53021 | 0.32062 |
+
+V3 improved on B4 by 0.01644 MAE on CH-SIMS (95% paired interval 0.00347 to 0.02927). The MOSI interval included zero. The visibility and gradient controls demonstrate branch isolation, with no clear MAE advantage for those constraints in isolation. The linked reports include all controls, uncertainty estimates and limitations.
+
 ---
 
 ## 1. Core Architecture (`comor_v2/stage3_v3/`)

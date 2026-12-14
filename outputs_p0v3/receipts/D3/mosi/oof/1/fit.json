@@ -1,0 +1,77 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "history": [
+    {
+      "empty": 112,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6510875351198445,
+      "n": 1029,
+      "seconds": 148.07098703086376,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 109,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5337971792826963,
+      "n": 1029,
+      "seconds": 151.8968252390623,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 96,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4647559986401809,
+      "n": 1029,
+      "seconds": 152.07937237992883,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 114,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.42813520754015016,
+      "n": 1029,
+      "seconds": 151.84893967211246,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 85,
+      "epoch": 5,
+      "grad": [],
+      "joint": false,
+      "loss": 0.27120939298262287,
+      "n": 1029,
+      "seconds": 134.46134880185127,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "D3",
+    "clocks": [
+      4,
+      5
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "4991d84c3f93e8f7762a25b1dbd8bf0ee54a86c3c258e47e7efaa69bcd1ebe48",
+    "held": "dd2f667a2f2a7e6695e369bfcda58dc7d1fc3a1c07b1d69b4ad5dccc76352a98",
+    "index": 1,
+    "kind": "oof",
+    "p0_version": "95b0a8c20c4123e0e4cbfb3c2bf16a0c090729c0c289f47b53d74e6a54e7c9e7",
+    "seed": 12027,
+    "stop": null
+  },
+  "n_fit": 1029,
+  "peak_bytes": 18772135424,
+  "sha256": {
+    "held.npz": "c1bcef4eb09fca50b4c0434b2454b0294054dd98263b913d2b6b6b711a4e18bc"
+  },
+  "trainable": 20446704
+}

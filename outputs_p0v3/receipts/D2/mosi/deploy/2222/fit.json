@@ -1,0 +1,171 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 132,
+      "epoch": 1,
+      "grad": [
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.12733609974384308
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.13731063902378082
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.08451922237873077
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.2196386605501175
+        }
+      ],
+      "joint": true,
+      "loss": 0.6287979927389793,
+      "n": 1284,
+      "seconds": 115.10605772212148,
+      "text_valid_mae": 0.633836160548129
+    },
+    {
+      "empty": 159,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.501825762407802,
+      "n": 1284,
+      "seconds": 113.59794699028134,
+      "text_valid_mae": 0.5719293212298483
+    },
+    {
+      "empty": 130,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.44060479350550524,
+      "n": 1284,
+      "seconds": 113.16560833528638,
+      "text_valid_mae": 0.5347011862526033
+    },
+    {
+      "empty": 150,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.40950499154696957,
+      "n": 1284,
+      "seconds": 113.68317595496774,
+      "text_valid_mae": 0.5228361523177426
+    },
+    {
+      "empty": 131,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3838030925699484,
+      "n": 1284,
+      "seconds": 115.13233731687069,
+      "text_valid_mae": 0.5091953281654802
+    },
+    {
+      "empty": 116,
+      "epoch": 6,
+      "grad": [
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 1.0708931684494019
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 1.6815922260284424
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 3.2265143394470215
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 3.2543187141418457
+        }
+      ],
+      "joint": true,
+      "loss": 0.36643807097944514,
+      "n": 1284,
+      "seconds": 119.89667862653732,
+      "text_valid_mae": 0.5112829667609592
+    },
+    {
+      "empty": 139,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.35727074296674993,
+      "n": 1284,
+      "seconds": 117.6742202155292,
+      "text_valid_mae": 0.514807433589447
+    },
+    {
+      "empty": 131,
+      "epoch": 8,
+      "grad": [
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 1.046264886856079
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 2.2595179080963135
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 2.6018588542938232
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 2.637277126312256
+        }
+      ],
+      "joint": true,
+      "loss": 0.341235110089415,
+      "n": 1284,
+      "seconds": 120.09872816130519,
+      "text_valid_mae": 0.5129752642918362
+    }
+  ],
+  "identity": {
+    "arm": "D2",
+    "clocks": [
+      6,
+      8
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "221f490e2a7a150b225335c1e2e7230604441ab108536f146704225d106c3b83",
+    "held": null,
+    "index": 2222,
+    "kind": "deploy",
+    "p0_version": "cce8a5771847b23d1854a1d973dc11795f0c7c41c206cce181cd48352f33a49b",
+    "seed": 2222,
+    "stop": null
+  },
+  "n_fit": 1284,
+  "peak_bytes": 21194515456,
+  "sha256": {
+    "checkpoint.pt": "580000e828add8105a5949c8eaf9a5a8408d3c4e55283b4142338727cd851ee6",
+    "valid.npz": "95fc29aae492636695edf1de1ea08197d9e041378071d01293e77a59e22435d4"
+  },
+  "trainable": 20446704
+}

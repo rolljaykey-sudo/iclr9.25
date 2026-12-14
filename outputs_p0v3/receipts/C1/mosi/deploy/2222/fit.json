@@ -1,0 +1,108 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "history": [
+    {
+      "empty": 132,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.655677383469644,
+      "n": 1284,
+      "seconds": 188.09443828091025,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 159,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5072018718608072,
+      "n": 1284,
+      "seconds": 191.04582042247057,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 130,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4408432261037678,
+      "n": 1284,
+      "seconds": 189.27012395486236,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 150,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.40544465156359094,
+      "n": 1284,
+      "seconds": 190.08722293749452,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 131,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3800925900260236,
+      "n": 1284,
+      "seconds": 190.1394356675446,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 116,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3613423046850341,
+      "n": 1284,
+      "seconds": 190.3689020089805,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 139,
+      "epoch": 7,
+      "grad": [],
+      "joint": false,
+      "loss": 0.22797397658739507,
+      "n": 1284,
+      "seconds": 168.64102689176798,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 131,
+      "epoch": 8,
+      "grad": [],
+      "joint": false,
+      "loss": 0.21417820359641146,
+      "n": 1284,
+      "seconds": 168.58397135138512,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "C1",
+    "clocks": [
+      6,
+      8
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "221f490e2a7a150b225335c1e2e7230604441ab108536f146704225d106c3b83",
+    "held": null,
+    "index": 2222,
+    "kind": "deploy",
+    "p0_version": "1650e504ef570c473fa267c8bb3d79fcb7d798e16ae7cac0c8c3aad547c42d53",
+    "seed": 2222,
+    "stop": null
+  },
+  "n_fit": 1284,
+  "peak_bytes": 18877583360,
+  "sha256": {
+    "checkpoint.pt": "edfe726bac0cecc39fa32febfc7cd3445fd81dd0d6df5622a29f1fef3850d79a",
+    "valid.npz": "53868149e01b41a88cb380e9a436b8e1efc6121349ac3e3a9aeab8061b5c9bbe"
+  },
+  "trainable": 20446704
+}

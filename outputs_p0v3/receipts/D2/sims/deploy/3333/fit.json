@@ -1,0 +1,191 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 167,
+      "epoch": 1,
+      "grad": [
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.07020481675863266
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.10208605974912643
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.11751806735992432
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 0.08283695578575134
+        }
+      ],
+      "joint": true,
+      "loss": 1.1577871203073982,
+      "n": 1368,
+      "seconds": 237.28218640387058,
+      "text_valid_mae": 0.4282491925384915
+    },
+    {
+      "empty": 114,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9938009023143534,
+      "n": 1368,
+      "seconds": 230.46884500794113,
+      "text_valid_mae": 0.40588533866072174
+    },
+    {
+      "empty": 128,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9028829632882487,
+      "n": 1368,
+      "seconds": 227.32224093191326,
+      "text_valid_mae": 0.398361391110117
+    },
+    {
+      "empty": 116,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8308772513566659,
+      "n": 1368,
+      "seconds": 228.63878007419407,
+      "text_valid_mae": 0.3925020707558775
+    },
+    {
+      "empty": 131,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.7540555842961484,
+      "n": 1368,
+      "seconds": 230.06633509136736,
+      "text_valid_mae": 0.3896360226106225
+    },
+    {
+      "empty": 126,
+      "epoch": 6,
+      "grad": [
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 4.417017936706543
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 3.7174417972564697
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 3.978395700454712
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 5.104554653167725
+        }
+      ],
+      "joint": true,
+      "loss": 0.7017807283422404,
+      "n": 1368,
+      "seconds": 125.52041906863451,
+      "text_valid_mae": 0.39198171617585775
+    },
+    {
+      "empty": 144,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6438243883220773,
+      "n": 1368,
+      "seconds": 119.09707592613995,
+      "text_valid_mae": 0.39266807916819263
+    },
+    {
+      "empty": 133,
+      "epoch": 8,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6007690220548395,
+      "n": 1368,
+      "seconds": 119.41719966381788,
+      "text_valid_mae": 0.3926220458090763
+    },
+    {
+      "empty": 148,
+      "epoch": 9,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5596087801526164,
+      "n": 1368,
+      "seconds": 119.26792478375137,
+      "text_valid_mae": 0.3925102886400725
+    },
+    {
+      "empty": 108,
+      "epoch": 10,
+      "grad": [
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 4.756586074829102
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 4.078041076660156
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 4.179091930389404
+        },
+        {
+          "cosine": null,
+          "multi": 0.0,
+          "text": 5.226112365722656
+        }
+      ],
+      "joint": true,
+      "loss": 0.5370700206847219,
+      "n": 1368,
+      "seconds": 121.33621951751411,
+      "text_valid_mae": 0.39230422467287435
+    }
+  ],
+  "identity": {
+    "arm": "D2",
+    "clocks": [
+      6,
+      10
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "ee8321d4da205893f435deccadfe19f34e3e01f236ea567733241a8dae44d8e5",
+    "held": null,
+    "index": 3333,
+    "kind": "deploy",
+    "p0_version": "cce8a5771847b23d1854a1d973dc11795f0c7c41c206cce181cd48352f33a49b",
+    "seed": 3333,
+    "stop": null
+  },
+  "n_fit": 1368,
+  "peak_bytes": 19414372864,
+  "sha256": {
+    "checkpoint.pt": "ff38a5f279a319b6a544c0539de961e3963aa8fe7132fbe61832659b7306e50e",
+    "valid.npz": "a25ea5981c287d01f398afad89b8106bd0e2a61bc44990a2cc28ca4bbbb50e56"
+  },
+  "trainable": 20986092
+}

@@ -1,0 +1,127 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "history": [
+    {
+      "empty": 99,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 1.161593279519271,
+      "n": 1093,
+      "seconds": 87.45641905814409,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 98,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 1.012190164635188,
+      "n": 1093,
+      "seconds": 90.13921513035893,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 112,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9341441976129736,
+      "n": 1093,
+      "seconds": 90.3973505012691,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 99,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8454230903338535,
+      "n": 1093,
+      "seconds": 92.26878888718784,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 100,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.765169773721166,
+      "n": 1093,
+      "seconds": 94.65891748853028,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 124,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6992443835146364,
+      "n": 1093,
+      "seconds": 91.47161653265357,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 108,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6528771020138034,
+      "n": 1093,
+      "seconds": 94.57677502371371,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 115,
+      "epoch": 8,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6060233120512548,
+      "n": 1093,
+      "seconds": 93.20516952872276,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 103,
+      "epoch": 9,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5631910433408217,
+      "n": 1093,
+      "seconds": 93.5393987596035,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 98,
+      "epoch": 10,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5366197084055401,
+      "n": 1093,
+      "seconds": 94.15708811581135,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "D2",
+    "clocks": [
+      6,
+      10
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "0affcad0ca85d1beac685d5141154136f22f0edb00eb40845e36754ee0db60ce",
+    "held": "433487828015cde1c18f6c09f36e3aea28008bac091a010dea29a7660254ae3d",
+    "index": 0,
+    "kind": "oof",
+    "p0_version": "cce8a5771847b23d1854a1d973dc11795f0c7c41c206cce181cd48352f33a49b",
+    "seed": 12026,
+    "stop": null
+  },
+  "n_fit": 1093,
+  "peak_bytes": 18082542592,
+  "sha256": {
+    "held.npz": "235648f4e69a7366d06b3dfcc672bff7f3ce4502f3f847bf2a5818d53d6e5060"
+  },
+  "trainable": 20986092
+}

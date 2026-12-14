@@ -1,0 +1,77 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 112,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6859774896540146,
+      "n": 1029,
+      "seconds": 87.32741894200444,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 109,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5357398740056653,
+      "n": 1029,
+      "seconds": 89.08318615332246,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 96,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4685904787322986,
+      "n": 1029,
+      "seconds": 88.73496457189322,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 114,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4155826588153144,
+      "n": 1029,
+      "seconds": 88.55438642948866,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 85,
+      "epoch": 5,
+      "grad": [],
+      "joint": false,
+      "loss": 0.24373481377770995,
+      "n": 1029,
+      "seconds": 78.61622815206647,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "B4",
+    "clocks": [
+      4,
+      5
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "4991d84c3f93e8f7762a25b1dbd8bf0ee54a86c3c258e47e7efaa69bcd1ebe48",
+    "held": "dd2f667a2f2a7e6695e369bfcda58dc7d1fc3a1c07b1d69b4ad5dccc76352a98",
+    "index": 1,
+    "kind": "oof",
+    "p0_version": "07dca960f4432a5a46e6ea71318e157b8bef7d55d34b9ee7fa74b97d7d4e52d6",
+    "seed": 12027,
+    "stop": null
+  },
+  "n_fit": 1029,
+  "peak_bytes": 18873932288,
+  "sha256": {
+    "held.npz": "0192847402ad47d41af65a4efcba47b4c026079022b46120633f4db3de9135b5"
+  },
+  "trainable": 20446704
+}

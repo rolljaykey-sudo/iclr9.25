@@ -1,0 +1,107 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "history": [
+    {
+      "empty": 115,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 1.181918661416012,
+      "n": 1096,
+      "seconds": 186.2945533003658,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 1.0292623516199362,
+      "n": 1096,
+      "seconds": 186.34327261522412,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 120,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9550154771465454,
+      "n": 1096,
+      "seconds": 186.44484327174723,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 124,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8724905311191169,
+      "n": 1096,
+      "seconds": 186.42436670698225,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 108,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8161079329948355,
+      "n": 1096,
+      "seconds": 186.58046704903245,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.7635232817082509,
+      "n": 1096,
+      "seconds": 186.22528206929564,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 107,
+      "epoch": 7,
+      "grad": [],
+      "joint": false,
+      "loss": 0.43562860259391967,
+      "n": 1096,
+      "seconds": 163.49642837792635,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 100,
+      "epoch": 8,
+      "grad": [],
+      "joint": false,
+      "loss": 0.384311008980892,
+      "n": 1096,
+      "seconds": 162.99357131496072,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "C2",
+    "clocks": [
+      6,
+      8
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "037e347e92cad6e1b1642a2685c48c22f88597f41751d487172b8a9bde5aab9e",
+    "held": "9e0588b07d3d43695769124fe7d862eea236c10aa24c1062032787dd35c5ee7e",
+    "index": 4,
+    "kind": "oof",
+    "p0_version": "402cab3517452243c9cf125243299661a3053902dd9ef4ff90c9965009e05825",
+    "seed": 12030,
+    "stop": null
+  },
+  "n_fit": 1096,
+  "peak_bytes": 18076628992,
+  "sha256": {
+    "held.npz": "5d838d26385ad6c984b3c885278489a02cd8f7721d7bdb3b9cd1f5b11bb73c25"
+  },
+  "trainable": 20986092
+}

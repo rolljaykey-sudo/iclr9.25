@@ -1,0 +1,97 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "history": [
+    {
+      "empty": 98,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.6570969598983832,
+      "n": 1022,
+      "seconds": 178.8268726747483,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 118,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.527863639208202,
+      "n": 1022,
+      "seconds": 179.82357546314597,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 88,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4570792009598355,
+      "n": 1022,
+      "seconds": 179.82635933160782,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 90,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4150741647367608,
+      "n": 1022,
+      "seconds": 179.54184147715569,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.39215431444040716,
+      "n": 1022,
+      "seconds": 179.83221791498363,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 106,
+      "epoch": 6,
+      "grad": [],
+      "joint": false,
+      "loss": 0.2450800969642669,
+      "n": 1022,
+      "seconds": 161.64642310887575,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 104,
+      "epoch": 7,
+      "grad": [],
+      "joint": false,
+      "loss": 0.23653492895766015,
+      "n": 1022,
+      "seconds": 161.40026869252324,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "D3",
+    "clocks": [
+      5,
+      7
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "f72af1211124804ec8aa98481b4baf9437be3cf3b8d87df19e6888495a2cf0b3",
+    "held": "bc3229cfe73fe460e3728a6ed27a3cf8ea81e3ec58b7fc868d522ca0e97bf82d",
+    "index": 3,
+    "kind": "oof",
+    "p0_version": "95b0a8c20c4123e0e4cbfb3c2bf16a0c090729c0c289f47b53d74e6a54e7c9e7",
+    "seed": 12029,
+    "stop": null
+  },
+  "n_fit": 1022,
+  "peak_bytes": 18773355008,
+  "sha256": {
+    "held.npz": "0a541cd3c3687f9df3e480c266d23899061f244a9a0a39c389c8b8c77c7246ec"
+  },
+  "trainable": 20446704
+}

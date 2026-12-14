@@ -1,0 +1,127 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "history": [
+    {
+      "empty": 126,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 1.1836541920518961,
+      "n": 1094,
+      "seconds": 164.8169000558555,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 111,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 1.0112058639090502,
+      "n": 1094,
+      "seconds": 176.0514055211097,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 110,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9238557642839944,
+      "n": 1094,
+      "seconds": 165.4310846440494,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 97,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8389195407275962,
+      "n": 1094,
+      "seconds": 205.4362835548818,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 133,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.7814133073555704,
+      "n": 1094,
+      "seconds": 162.05536077916622,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 114,
+      "epoch": 6,
+      "grad": [],
+      "joint": false,
+      "loss": 0.47100372402715945,
+      "n": 1094,
+      "seconds": 144.3065454736352,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 115,
+      "epoch": 7,
+      "grad": [],
+      "joint": false,
+      "loss": 0.42911708755401634,
+      "n": 1094,
+      "seconds": 142.29760901629925,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 100,
+      "epoch": 8,
+      "grad": [],
+      "joint": false,
+      "loss": 0.38539903106974943,
+      "n": 1094,
+      "seconds": 144.24427039548755,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 104,
+      "epoch": 9,
+      "grad": [],
+      "joint": false,
+      "loss": 0.3471313347355539,
+      "n": 1094,
+      "seconds": 152.65132340043783,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 106,
+      "epoch": 10,
+      "grad": [],
+      "joint": false,
+      "loss": 0.33375946809648377,
+      "n": 1094,
+      "seconds": 212.18527064099908,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "C1",
+    "clocks": [
+      5,
+      10
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "f735b9ecd55efd3920fce30345350ff916d2deaf107238e947aa5739792e20c3",
+    "held": "20e5f9bfe21a98088f2d521f7266cc59cd3a3175ef1b0e4fbce4d86bdb6d686a",
+    "index": 2,
+    "kind": "oof",
+    "p0_version": "1650e504ef570c473fa267c8bb3d79fcb7d798e16ae7cac0c8c3aad547c42d53",
+    "seed": 12028,
+    "stop": null
+  },
+  "n_fit": 1094,
+  "peak_bytes": 18060893696,
+  "sha256": {
+    "held.npz": "7627e627ce555d7ce2fb1feeb95114af27b3436d1082471f186383581f49ea37"
+  },
+  "trainable": 20986092
+}

@@ -1,0 +1,108 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 135,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.7059496695935912,
+      "n": 1284,
+      "seconds": 101.78328339383006,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 138,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5322759287936665,
+      "n": 1284,
+      "seconds": 101.06031632050872,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 131,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.44159201938786613,
+      "n": 1284,
+      "seconds": 101.31800996884704,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 112,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3983597388705732,
+      "n": 1284,
+      "seconds": 102.01833422854543,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 134,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.36221253946191423,
+      "n": 1284,
+      "seconds": 101.39033026620746,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 131,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.33730620452176746,
+      "n": 1284,
+      "seconds": 101.79998482763767,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 121,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3126683118651589,
+      "n": 1284,
+      "seconds": 102.03475909680128,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 137,
+      "epoch": 8,
+      "grad": [],
+      "joint": true,
+      "loss": 0.2964089367991296,
+      "n": 1284,
+      "seconds": 102.40699815750122,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "B2",
+    "clocks": [
+      6,
+      8
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "221f490e2a7a150b225335c1e2e7230604441ab108536f146704225d106c3b83",
+    "held": null,
+    "index": 1111,
+    "kind": "deploy",
+    "p0_version": "1726e235fa30dc80591c5f17ebd932ae856a5f97c1ce18cb782a6d689cfc3a04",
+    "seed": 1111,
+    "stop": null
+  },
+  "n_fit": 1284,
+  "peak_bytes": 18430384640,
+  "sha256": {
+    "checkpoint.pt": "73a850a8405fc5d05275d51dd0070c36f0bb5af81b584b716901c9e5396a972f",
+    "valid.npz": "8725a4705976b648f28736436b6cab4a971ef1e44b682962d0cf0ab5c3bb8630"
+  },
+  "trainable": 13747688
+}

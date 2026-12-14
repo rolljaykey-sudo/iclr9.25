@@ -1,0 +1,117 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "history": [
+    {
+      "empty": 94,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 0.691630502986815,
+      "n": 1027,
+      "seconds": 182.98981166258454,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 93,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5383702296012797,
+      "n": 1027,
+      "seconds": 182.85521793551743,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 105,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.4803242084462315,
+      "n": 1027,
+      "seconds": 183.7964574880898,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 90,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.42514796312735165,
+      "n": 1027,
+      "seconds": 180.7950044311583,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 102,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.38878541468065,
+      "n": 1027,
+      "seconds": 183.14077861979604,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 97,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.3609207134690234,
+      "n": 1027,
+      "seconds": 183.33904900029302,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 106,
+      "epoch": 7,
+      "grad": [],
+      "joint": false,
+      "loss": 0.21668054562464661,
+      "n": 1027,
+      "seconds": 162.71113837510347,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 110,
+      "epoch": 8,
+      "grad": [],
+      "joint": false,
+      "loss": 0.20224427966493477,
+      "n": 1027,
+      "seconds": 162.77834234386683,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 94,
+      "epoch": 9,
+      "grad": [],
+      "joint": false,
+      "loss": 0.19026410192280224,
+      "n": 1027,
+      "seconds": 159.10486193746328,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "B4",
+    "clocks": [
+      6,
+      9
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "mosi",
+    "fit": "30ccb3522cbc9d503e89e67f42cb4520e718d443a96fc8cfe6ab8e140eb313c0",
+    "held": "380f4cd27c9e9c8790cc0cf93cc32d706856e34b8bd4f672db2d8d63c14ff3bc",
+    "index": 0,
+    "kind": "oof",
+    "p0_version": "07dca960f4432a5a46e6ea71318e157b8bef7d55d34b9ee7fa74b97d7d4e52d6",
+    "seed": 12026,
+    "stop": null
+  },
+  "n_fit": 1027,
+  "peak_bytes": 18876954624,
+  "sha256": {
+    "held.npz": "49c25619a50a92ca69093dc6c8c6189eff5386ff98e8ec8ea2af883010819de6"
+  },
+  "trainable": 20446704
+}

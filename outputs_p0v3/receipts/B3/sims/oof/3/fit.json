@@ -1,0 +1,97 @@
+{
+  "gpu": "NVIDIA A800 80GB PCIe",
+  "history": [
+    {
+      "empty": 106,
+      "epoch": 1,
+      "grad": [],
+      "joint": true,
+      "loss": 1.2464183665846036,
+      "n": 1095,
+      "seconds": 88.26898322999477,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 125,
+      "epoch": 2,
+      "grad": [],
+      "joint": true,
+      "loss": 1.0588126658848975,
+      "n": 1095,
+      "seconds": 88.30160793289542,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 94,
+      "epoch": 3,
+      "grad": [],
+      "joint": true,
+      "loss": 0.9425505218712706,
+      "n": 1095,
+      "seconds": 88.12078960053623,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 95,
+      "epoch": 4,
+      "grad": [],
+      "joint": true,
+      "loss": 0.8271962324233905,
+      "n": 1095,
+      "seconds": 88.38871232047677,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 113,
+      "epoch": 5,
+      "grad": [],
+      "joint": true,
+      "loss": 0.698748955906254,
+      "n": 1095,
+      "seconds": 88.14744965173304,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 113,
+      "epoch": 6,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5978203055521124,
+      "n": 1095,
+      "seconds": 88.1964278575033,
+      "text_valid_mae": null
+    },
+    {
+      "empty": 118,
+      "epoch": 7,
+      "grad": [],
+      "joint": true,
+      "loss": 0.5186179012060166,
+      "n": 1095,
+      "seconds": 87.8370972070843,
+      "text_valid_mae": null
+    }
+  ],
+  "identity": {
+    "arm": "B3",
+    "clocks": [
+      6,
+      7
+    ],
+    "code": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "dataset": "sims",
+    "fit": "41cdf735160fbd1625a8c7fcc0e02279578a9a8c6e688031393ddb99997d646d",
+    "held": "c602639113ee0a07e494bc78646c6b418065686bf95359c01ed13bc92c2796b2",
+    "index": 3,
+    "kind": "oof",
+    "p0_version": "9b58e1b4098bb4bd7a627cef234f8faddabe100d99548306a49761db5569ad87",
+    "seed": 12029,
+    "stop": null
+  },
+  "n_fit": 1095,
+  "peak_bytes": 18068751872,
+  "sha256": {
+    "held.npz": "2fa3904ff659a4325df317ac5e2f7f967d45738751d6766c99aa0869ef870003"
+  },
+  "trainable": 22271216
+}
