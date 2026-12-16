@@ -1,0 +1,130 @@
+{
+  "assessments": 14,
+  "backbones": {
+    "Meta/Llama-2-7b-hf": {
+      "config": "9242e7db1bc2a17873e66084c3b1c6ed10883076e156b338fd6a7775748e2e3c",
+      "index": "217d527037a95cd5cd30384afb425987824373b94cc7206beb48ec0c9499c98f",
+      "shards": {
+        "model-00001-of-00002.safetensors": [
+          9976578928,
+          1788380315455353555
+        ],
+        "model-00002-of-00002.safetensors": [
+          3500297344,
+          1788380394323134084
+        ]
+      },
+      "tokenizer": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e"
+    },
+    "Qwen/Qwen2.5-7B": {
+      "config": "267ce68584c5f24c3b267d934db2de68dd21d1ca677fb78ed809eb60067f7642",
+      "index": "624bf7c47cd12468fdc16e38a47cf4f19e0415b859a223ba3c027eed2f0e1028",
+      "shards": {
+        "model-00001-of-00004.safetensors": [
+          3945441440,
+          1788766155730070877
+        ],
+        "model-00002-of-00004.safetensors": [
+          3864726352,
+          1788766231685607997
+        ],
+        "model-00003-of-00004.safetensors": [
+          3864726424,
+          1788766274544298226
+        ],
+        "model-00004-of-00004.safetensors": [
+          3556377672,
+          1788766296738848259
+        ]
+      },
+      "tokenizer": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+    }
+  },
+  "cells": [
+    [
+      "llama",
+      "v3",
+      "mosi"
+    ],
+    [
+      "llama",
+      "text",
+      "mosi"
+    ],
+    [
+      "llama",
+      "single",
+      "mosi"
+    ],
+    [
+      "llama",
+      "pair",
+      "mosi"
+    ],
+    [
+      "llama",
+      "v3",
+      "sims"
+    ],
+    [
+      "llama",
+      "text",
+      "sims"
+    ],
+    [
+      "llama",
+      "single",
+      "sims"
+    ],
+    [
+      "llama",
+      "pair",
+      "sims"
+    ],
+    [
+      "qwen",
+      "text",
+      "mosi"
+    ],
+    [
+      "qwen",
+      "text",
+      "sims"
+    ],
+    [
+      "qwen",
+      "text",
+      "simsv2"
+    ],
+    [
+      "qwen",
+      "text",
+      "mosei"
+    ],
+    [
+      "qwen",
+      "pair",
+      "mosi"
+    ],
+    [
+      "qwen",
+      "pair",
+      "sims"
+    ]
+  ],
+  "code": {
+    "acl_p0/loss.py": "c3f31fab5bcdfbe061a4378113fe34e370d239d001b607567299cdc6eb73091c",
+    "acl_p0/models.py": "b2c5740c206d203e725a70cac77ec4f5b0a08594e4ff68cc858f3850b6b3422a",
+    "acl_p0/plan.py": "8e7b0524b85a14acabac096d382ae1c0e64bc78699f98ce2b9363be3ae3bb9af",
+    "acl_p0/train.py": "223cd4b2e2c2b37e111b6db9f21748e53e3b827e8a307dc7b689d02de57e4ace",
+    "outputs_stage3_v3/onepass_v3/protocol.json": "7f62b39268f548025a83f4bf7a37eb5c12d8b161af9a5ad85309c96e5054b68f",
+    "p0v3/controls.py": "5c93ad1232169af5b690760b3d266abb6f1366032306f4175d269b8653d4a50b",
+    "p0v3/ensemble.py": "8fa21a26c6be36a88b9fed8d5a1bd7479ff5972cd132871dec56d9e09cb208af"
+  },
+  "seeds": [
+    1111,
+    2222,
+    3333
+  ],
+  "training": 152
+}

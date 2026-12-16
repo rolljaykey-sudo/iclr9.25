@@ -4,6 +4,8 @@ This repository contains the implementation, evaluation artifacts, and controlle
 
 Existing LLM-based multimodal sentiment adapters such as `MSE-Adapter` and `SentiLLM` inject audio-visual features into a frozen language model to predict a single fused score, often relying on autoregressive text decoding. `CoMoR-OnePass` instead packs a clean transcript prefix and an audio-visual coalition suffix into a single non-generative forward pass, producing four calibrated distributional sentiment readouts (`{T, TA, TV, TAV}`) simultaneously while isolating the pure-text anchor from multimodal attention and gradient interference.
 
+[Supplementary experiments](supplementary_experiments/README.md) compare V3 with independently trained text models on Qwen2.5-7B and Llama-2-7B, separate auxiliary supervision from readout changes, and decompose the MAE gains.
+
 ## Test-Set Performance Across Four Benchmarks
 
 All `CoMoR-OnePass` models were trained across three deployment seeds (`1111`, `2222`, `3333`) using validation-only checkpoint selection and 5-fold source-video-grouped out-of-fold readout fitting. Full comparisons against published non-LLM and LLM-adapter baselines are provided in [`outputs_stage3_v3/paper_external_comparison.md`](outputs_stage3_v3/paper_external_comparison.md) and [`outputs_stage3_v3/test_summary.md`](outputs_stage3_v3/test_summary.md). Per-seed records for same-backbone (`Qwen2.5-7B`) reproductions of `SentiLLM` (published baseline) and `MSE-Router` (an earlier internal routing baseline), including a separate aligned CMU-MOSI run excluded from the unaligned table below, are archived in [`outputs_stage3_v3/qwen25_7b_baselines/`](outputs_stage3_v3/qwen25_7b_baselines/README.md).

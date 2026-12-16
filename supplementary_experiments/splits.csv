@@ -1,0 +1,9 @@
+ds,split,n,videos,train_videos,shared_videos,shared_video_clips,identical_ids
+mosi,valid,229,10,52,0,0,0
+mosi,test,686,31,52,0,0,0
+mosei,valid,1871,300,2249,0,0,0
+mosei,test,4659,676,2249,0,0,0
+sims,valid,456,59,60,59,456,0
+sims,test,457,59,60,59,457,0
+simsv2,valid,647,120,129,119,646,0
+simsv2,test,1034,142,129,127,844,0
