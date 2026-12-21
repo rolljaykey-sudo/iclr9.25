@@ -1,4 +1,5 @@
-"""Stage 1.5 artifact boundaries, exclusive GPFS claims and validation-only recipe selection."""
+"""Stage 1.5 artifact boundaries, exclusive filesystem claims and validation-only recipe selection."""
+import onepass_paths as paths
 from contextlib import contextmanager
 import json
 import math
@@ -10,7 +11,7 @@ import torch
 
 from .runtime import PROJECT, atomic_target, file_hash, fingerprint, write_json
 
-ROOT = PROJECT / "outputs_stage15"
+ROOT = paths.OUTPUT / "outputs_stage15"
 MODES = ("lora_full", "frozen", "lora_top8")
 HEADS = ("scalar", "hl_gauss")
 SEEDS = (1111, 2222, 3333)
@@ -44,7 +45,7 @@ def claim(path):
     try:
         with os.fdopen(fd, "w") as stream:
             json.dump({"pid": os.getpid(), "host": socket.gethostname(),
-                       "slurm_job": os.environ.get("SLURM_JOB_ID")}, stream)
+                       "slurm_job": os.environ.get('SLURM_JOB_ID', 'local')}, stream)
             stream.flush()
             os.fsync(stream.fileno())
         yield True

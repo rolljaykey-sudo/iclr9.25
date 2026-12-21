@@ -1,5 +1,6 @@
 """One-deployment evaluation with fixed scalar controls and fresh decoder interventions."""
 from __future__ import annotations
+import onepass_paths as paths
 
 import gc
 import os
@@ -12,7 +13,7 @@ from ..evaluation import metrics
 from ..runtime import PROJECT
 from . import readout
 
-STAGE2 = PROJECT / "outputs_stage2" / "c234d6e887186fe1f10021521f169903e9b9baa64c1a5bbf8a0db7270c1f1779"
+STAGE2 = paths.OUTPUT / "outputs_stage2" / "c234d6e887186fe1f10021521f169903e9b9baa64c1a5bbf8a0db7270c1f1779"
 ARCHIVED_U = "dual_7b/plain/U_four"
 REPEATS = 20
 CORPORA = ("mosi", "sims", "mosei", "simsv2")

@@ -7,7 +7,7 @@ from .stage16_pipeline import drain, task_keys
 
 def main(command):
     parser = argparse.ArgumentParser(description={
-        "worker":"Drain all validation tasks using shared GPFS claims",
+        "worker":"Drain all validation tasks using shared filesystem claims",
         "oof":"Fit nested text experts and merge the train OOF table",
         "fit":"Fit decision-space routes from the sealed train table",
         "evaluate":"Evaluate the paired deployment experts and interventions",

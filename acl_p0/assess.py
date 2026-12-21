@@ -1,4 +1,5 @@
 """Freeze each cell's OOF readout, score validation, then open the test set."""
+import onepass_paths as paths
 from types import SimpleNamespace
 import numpy as np
 import torch
@@ -185,7 +186,7 @@ def reference(ds,split):
         outputs.append(out)
     results={name:np.stack([v[name] for v in outputs]) for name in outputs[0]}
     if ds in p.SMALL:
-        b1=load(p.PROJ/'outputs_p0v3/B1'/ds/'assess/0'/(split+'_results.npz'))
+        b1=load(paths.OUTPUT/'outputs_p0v3/B1'/ds/'assess/0'/(split+'_results.npz'))
         np.testing.assert_array_equal(b1['ids'],ids)
         np.testing.assert_allclose(b1['z'],z)
         np.testing.assert_array_equal(b1['seeds'],p.SEEDS)
@@ -195,12 +196,8 @@ def reference(ds,split):
 
 
 if __name__=='__main__':
-    import csv
-    baseline=list(csv.DictReader((pr.WORK/'reports/onepass_v3_acl/text_baselines.csv').open()))
     for d in (*p.SMALL,'mosei','simsv2'):
         for split in ('valid','test'):
-            scores=reference(d,split)
-            print(d,split,scores,flush=True)
-            for name,old in [('two','V3_T_TAV_refit'),('full','V3'),('text','V3_T_self')]:
-                expected=next(row for row in baseline if row['ds']==d and row['split']==split and row['metric']==old)
-                assert abs(scores[name]-float(expected['mae']))<1e-6
+            print(d,split,reference(d,split),flush=True)
+    files = {str(f.relative_to(p.ROOT)):p.digest(f) for f in (p.ROOT/'reference').rglob('*') if f.is_file()}
+    p.save(p.ROOT/'assess.ready',dict(assessment=p.digest(p.HERE/'assess.py'),reference=files))

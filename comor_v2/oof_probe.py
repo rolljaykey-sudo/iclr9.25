@@ -1,5 +1,6 @@
 """Train the lightweight grouped OOF reference and create a verified Stage 1 cache."""
 from __future__ import annotations
+import onepass_paths as paths
 
 import argparse
 from dataclasses import asdict, dataclass
@@ -21,7 +22,7 @@ from .data import (FeatureDataset, MODALITIES, PROJECT, SPECS, collate_batch,
                    fit_statistics, load_splits, read_total_labels, sha256_file)
 
 CACHE_VERSION = 1
-DEFAULT_CACHE = PROJECT / "outputs/cache"
+DEFAULT_CACHE = paths.OUTPUT / "outputs/cache"
 SUBSETS = ("T", "TA", "TV", "TAV")
 
 

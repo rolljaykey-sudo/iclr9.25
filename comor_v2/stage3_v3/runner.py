@@ -1,4 +1,5 @@
 """Train-only pilot/OOF/readout fits, deployment, official validation and live profiling."""
+import onepass_paths as paths
 from contextlib import contextmanager
 import errno
 import fcntl
@@ -19,7 +20,7 @@ from ..stage3.data import atomic_binary, make_loader, save_npz, save_torch
 from ..stage3.training import _load, _on_device, _restore, _seed
 from . import DATASETS, ROLES, check_source, fit_role_statistics, grouped_plan, prepared
 
-OUT = protocol.PROJECT / "outputs_stage3_v3" / "onepass_v3"
+OUT = paths.OUTPUT / "outputs_stage3_v3" / "onepass_v3"
 BACKBONE = "qwen25_7b"
 # Official-validation aggregates supplied with the experiment. These are reporting
 # controls only. None participates in horizon selection, calibration, or routing.
@@ -33,7 +34,7 @@ VALID_REFERENCES = {
 
 @contextmanager
 def claim(path, *, blocking=False):
-    """GPFS POSIX whole-file record lock. The inode remains stable across workers."""
+    """filesystem POSIX whole-file record lock. The inode remains stable across workers."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as stream:
         flags = fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB)
@@ -75,7 +76,7 @@ def _marker(key):
 
 
 def eligible(key, gpu_name):
-    return not key.endswith("/profile") or "3090" in gpu_name
+    return not key.endswith("/profile")  # use the matched profiler separately
 
 
 def register_protocol():

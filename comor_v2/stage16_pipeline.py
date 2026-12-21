@@ -1,4 +1,4 @@
-"""The same receipt-checked task graph powers the focused CLIs and the GPFS worker."""
+"""The same receipt-checked task graph powers the focused CLIs and the filesystem worker."""
 import gc
 from time import sleep
 

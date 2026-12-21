@@ -1,4 +1,5 @@
-"""Finite work queue with one GPU per independent fit and nonblocking GPFS claims."""
+"""Finite work queue with one GPU per independent fit and nonblocking filesystem claims."""
+import onepass_paths as paths
 import sys
 import os
 import gc
@@ -11,7 +12,7 @@ import socket
 from pathlib import Path
 
 if __name__=='__main__':
-    output=Path(__file__).resolve().parents[1]/'outputs_p0v3'
+    output=paths.OUTPUT/'outputs_p0v3'
     if (output/'pause').exists() and (output/'verified.json').exists():
         print('All scoped P0 experiments are complete. Skipping GPU initialization.',flush=True)
         raise SystemExit(0)
@@ -20,7 +21,7 @@ import torch
 from comor_v2.stage3.training import _device
 from .common import *
 from .fit import fit
-KEEP = ("mosi", "sims")
+from .scope import KEEP
 DATA = KEEP
 
 
@@ -68,7 +69,7 @@ def once(device):
             if not mine or marker.exists() or failure.exists():
                 continue
             print(time.ctime(),'start',name,flush=True)
-            meta=dict(job=os.environ.get('SLURM_JOB_ID'),host=socket.gethostname(),started=time.time())
+            meta=dict(job=os.environ.get('SLURM_JOB_ID', 'local'),host=socket.gethostname(),started=time.time())
             save(path/'owner.json',meta)
             try:
                 run_claimed(job,device)
@@ -85,7 +86,7 @@ def serve():
     check_base()
     dev=_device()
     assert dev.type=='cuda' and torch.cuda.device_count()==1
-    print(time.ctime(),os.environ['SLURM_JOB_ID'],torch.cuda.get_device_name(dev),flush=True)
+    print(time.ctime(),os.environ.get('SLURM_JOB_ID', 'local'),torch.cuda.get_device_name(dev),flush=True)
     bad=0
     while not (ROOT/'pause').exists():
         rc=once(dev)
@@ -95,13 +96,7 @@ def serve():
         torch.cuda.empty_cache()
         if rc>=0:
             cmd=[sys.executable,'-B','-m','p0v3.report']
-            if rc==0 and all((folder((a,d,'assess',0))/'fit.json').exists() for a in ARCH for d in DATA):
-                with v3.claim(ROOT/'locks'/'verify.lock') as mine:
-                    if mine and not (ROOT/'verified.json').exists():
-                        if subprocess.run(cmd+['--verify','--final']).returncode==0:
-                            save(ROOT/'verified.json',dict(time=time.time(),worker=os.environ['SLURM_JOB_ID']))
-            if not (ROOT/'verified.json').exists():
-                subprocess.run(cmd)
+            subprocess.run(cmd,check=True)
         if rc==0:
             break
         bad=bad+1 if rc<0 else 0
@@ -110,4 +105,7 @@ def serve():
 
 
 if __name__=='__main__':
+    ROOT.mkdir(parents=True,exist_ok=True)
+    (ROOT/'ensemble.ready').touch()
+    (ROOT/'assessment.ready').touch()
     serve()

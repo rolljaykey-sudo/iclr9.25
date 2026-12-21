@@ -3,6 +3,7 @@
 Importing this module never opens a corpus, creates output directories or loads a backend.
 """
 from __future__ import annotations
+import onepass_paths as paths
 
 from functools import lru_cache
 import hashlib
@@ -12,22 +13,20 @@ from pathlib import Path
 import tempfile
 
 PROJECT = Path(__file__).resolve().parents[2]
-WORK = PROJECT.parent
-OUTPUT = PROJECT / "outputs_stage3"
-DATA_ROOT = WORK / "datasets/MSA/data"
+WORK = PROJECT
+OUTPUT = paths.OUTPUT / "outputs_stage3"
+DATA_ROOT = paths.DATA
 STAGE2_ID = "c234d6e887186fe1f10021521f169903e9b9baa64c1a5bbf8a0db7270c1f1779"
-STAGE2_ROOT = PROJECT / "outputs_stage2" / STAGE2_ID
+STAGE2_ROOT = paths.OUTPUT / "outputs_stage2" / STAGE2_ID
 SEEDS = (1111, 2222, 3333)
 BACKBONES = {
-    "qwen25_7b": {"path": str(WORK / "models/Qwen/Qwen2.5-7B"), "layers": 28, "hidden": 3584,
+    "qwen25_7b": {"path": str(paths.MODELS / 'Qwen/Qwen2.5-7B'), "layers": 28, "hidden": 3584,
                    "transformers": "4.44.2", "start": 151643},
-    "qwen18": {"path": str(WORK / "models/Qwen/Qwen-1_8B"), "layers": 24, "hidden": 2048,
+    "qwen18": {"path": str(paths.MODELS / 'Qwen/Qwen-1_8B'), "layers": 24, "hidden": 2048,
                "transformers": "4.36.1", "start": 151644},
 }
-PYTHONS = {
-    "qwen25_7b": str(WORK / "CoMoR/02_llm_diagnostic_experiments/MSE-Router-Qwen2.5-7B/.venv/bin/python"),
-    "qwen18": str(WORK / "MSE-Adapter/.venv-repro/bin/python"),
-}
+import sys
+PYTHONS = dict.fromkeys(BACKBONES, sys.executable)
 DATASETS = {
     "mosi": dict(path=str(DATA_ROOT / "CMU-MOSI/Processed/unaligned_50.pkl"), scale=3.,
                  audio_dim=5, vision_dim=20, profile="mosi",
@@ -112,7 +111,7 @@ def file_hash(path):
 def manifest():
     """Only stat the sealed raw containers. Source hashes and selected model assets pin the run."""
     sources = sorted((PROJECT / "comor_v2").rglob("*.py"))
-    sources.extend(PROJECT / "scripts" / name for name in ("run_s3.py", "job_s3_worker.slurm"))
+    sources.extend(PROJECT / "scripts" / name for name in ("run_s3_v3.py",))
     models = {}
     for bb, spec in BACKBONES.items():
         base = Path(spec["path"])

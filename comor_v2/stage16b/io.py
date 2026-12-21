@@ -1,4 +1,5 @@
-"""Protocol identities, immutable receipts and exclusive GPFS task ownership."""
+"""Protocol identities, immutable receipts and exclusive filesystem task ownership."""
+import onepass_paths as paths
 from contextlib import contextmanager
 import json
 import os
@@ -9,7 +10,7 @@ from time import monotonic, sleep
 from ..runtime import PROJECT, file_hash, fingerprint, write_json
 from ..stage16_io import DATASETS, SEEDS, read, source_protocol as archived_protocol
 
-ROOT = PROJECT / "outputs_stage16b"
+ROOT = paths.OUTPUT / "outputs_stage16b"
 ARCHIVE = "1665aab924ec484d3c3d518e317f44ca0226b70713b4bd362ca9da25c633d0a5"
 AUX = {"0": 0.0, "0.2": 0.2}
 
@@ -39,7 +40,7 @@ def claim(path):
         return
     try:
         with os.fdopen(fd,"w") as f:
-            json.dump(dict(host=socket.gethostname(),pid=os.getpid(),job=os.getenv("SLURM_JOB_ID")),f)
+            json.dump(dict(host=socket.gethostname(),pid=os.getpid(),job=os.environ.get('SLURM_JOB_ID', 'local')),f)
             f.flush()
             os.fsync(f.fileno())
         yield True
@@ -53,7 +54,6 @@ def source_protocol():
         raise ValueError("Stage 1.6A archive fingerprint mismatch")
     files = sorted((PROJECT/"comor_v2"/"stage16b").rglob("*.py"))
     files += sorted((PROJECT/"scripts").glob("*_s16b.py"))
-    files.append(PROJECT/"scripts"/"job_s16b_worker.slurm")
     return dict(archive=old, version="causal-dual-readout-1",
                 sources={str(p.relative_to(PROJECT)):file_hash(p) for p in files},
                 seeds=list(SEEDS),datasets=list(DATASETS),aux_weights=list(AUX.values()),

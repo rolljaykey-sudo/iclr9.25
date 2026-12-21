@@ -1,4 +1,4 @@
-"""Registered task DAG, exclusive GPFS claims and integrity-checked release."""
+"""Registered task DAG, exclusive filesystem claims and integrity-checked release."""
 from __future__ import annotations
 
 import argparse
@@ -175,17 +175,7 @@ def _stale(owner):
             return True
         except PermissionError:
             pass
-    job = owner.get("job")
-    if not job:
-        return False
-    try:
-        proc = subprocess.run(["squeue", "-j", job, "-h"], capture_output=True, text=True,
-                              check=False, timeout=15)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    if proc.returncode == 0:
-        return not proc.stdout.strip()
-    return "invalid job id" in proc.stderr.lower()
+    return False
 
 
 @contextmanager
@@ -197,7 +187,7 @@ def claim(root, key):
     directory.mkdir(parents=True, exist_ok=True)
     stem = key.replace("/", "--")
     marker = directory / (stem + ".claim")
-    job = os.getenv("SLURM_JOB_ID")
+    job = os.environ.get('SLURM_JOB_ID', 'local')
     owner = {"job": job, "host": socket.gethostname(), "pid": os.getpid(), "token": uuid.uuid4().hex}
     with (directory / (stem + ".lock")).open("a+") as lock:
         try:

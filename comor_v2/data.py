@@ -1,5 +1,6 @@
 """Stage 1 data views. Only the multimodal regression label is exposed."""
 from __future__ import annotations
+import onepass_paths as paths
 
 import hashlib
 import pickle
@@ -12,7 +13,7 @@ from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
 
 PROJECT = Path(__file__).resolve().parents[1]
-DATA_ROOT = PROJECT.parent / "datasets/MSA/data"
+DATA_ROOT = paths.DATA
 MODALITIES = ("audio", "vision")
 
 

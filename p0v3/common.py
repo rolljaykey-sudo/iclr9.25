@@ -1,3 +1,4 @@
+import onepass_paths as paths
 import os
 from pathlib import Path
 import numpy as np
@@ -6,7 +7,7 @@ from comor_v2.stage3_v3 import runner as v3
 from comor_v2.stage3_v3 import ROLES
 from .controls import ARCH
 
-ROOT = pr.PROJECT / 'outputs_p0v3'
+ROOT = paths.OUTPUT / 'outputs_p0v3'
 PKG = Path(__file__).resolve().parent
 SEEDS = pr.SEEDS
 DATA = ('mosi','simsv2','sims','mosei')

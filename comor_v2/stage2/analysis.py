@@ -1,4 +1,5 @@
 """Paired primary comparisons, module attribution and four-corpus bottleneck analysis."""
+import onepass_paths as paths
 import csv
 from pathlib import Path
 
@@ -264,7 +265,7 @@ def _retrospective(ds, archive, out):
     out.mkdir(parents=True, exist_ok=True)
     protocol.write_json(out / "fits.json", {"dataset": ds, "archive": saved["protocol"],
                                            "train_sha256": merge["table_sha256"], "fits": fits})
-    cache_path = PROJECT / "outputs" / "cache" / f"oof_cache_{ds}.pt"
+    cache_path = paths.OUTPUT / "outputs" / "cache" / f"oof_cache_{ds}.pt"
     if file_hash(cache_path) != protocol.read(archive / "protocol.json")["files"][str(cache_path.relative_to(PROJECT))]:
         raise ValueError("Changed historical probe")
     cache = torch.load(cache_path, map_location="cpu", weights_only=True)
@@ -297,8 +298,8 @@ def _retrospective(ds, archive, out):
 def four_dataset_task(root, out):
     from .. import stage16_io
     from ..stage16b import io as io_b
-    archive = PROJECT / "outputs_stage16" / protocol.ARCHIVE_A
-    archive_b = PROJECT / "outputs_stage16b" / protocol.ARCHIVE_B
+    archive = paths.OUTPUT / "outputs_stage16" / protocol.ARCHIVE_A
+    archive_b = paths.OUTPUT / "outputs_stage16b" / protocol.ARCHIVE_B
     for old, folder in ((stage16_io, archive), (io_b, archive_b)):
         if protocol.fingerprint(protocol.read(folder / "protocol.json")) != folder.name:
             raise ValueError("Historical protocol manifest hash mismatch")

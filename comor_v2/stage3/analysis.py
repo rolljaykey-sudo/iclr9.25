@@ -1,5 +1,6 @@
 """Paired three-seed Stage 3 decision reports and live deployment cost."""
 from __future__ import annotations
+import onepass_paths as paths
 
 import gc
 import os
@@ -163,7 +164,7 @@ def _legacy_probe(ds):
         dispatch = dict(release._Index.dispatch)
         dispatch[pickle.BINPERSID[0]] = lambda self: None
 
-    path = protocol.PROJECT / "outputs" / "cache" / f"oof_cache_{ds}.pt"
+    path = paths.OUTPUT / "outputs" / "cache" / f"oof_cache_{ds}.pt"
     model = CoalitionProbe(SPECS[ds])
     digest = hashlib.sha256()
     with path.open("rb", buffering=0) as raw, zipfile.ZipFile(raw) as archive:
@@ -242,7 +243,7 @@ def _pilot_reference(ds, source, device):
     from ..runtime import fingerprint
     from ..stage2.protocol import ARCHIVE_A
 
-    historical = protocol.PROJECT / "outputs_stage16" / ARCHIVE_A
+    historical = paths.OUTPUT / "outputs_stage16" / ARCHIVE_A
     manifest = protocol.read_json(historical / "protocol.json")
     if fingerprint(manifest) != ARCHIVE_A:
         raise ValueError("Historical expert manifest hash mismatch")
@@ -449,7 +450,7 @@ def profile(root, ds, bb, variant):
                 for kind, indices in (("oof", range(5)), ("deploy", protocol.SEEDS))}
     report = {"dataset": ds, "backbone": bb, "variant": variant, "split": "valid", "seed": protocol.SEEDS[0],
               "device": torch.cuda.get_device_name(device), "device_index": device.index,
-              "node": socket.gethostname(), "job": os.environ.get("SLURM_JOB_ID"), "torch": str(torch.__version__),
+              "node": socket.gethostname(), "job": os.environ.get('SLURM_JOB_ID', 'local'), "torch": str(torch.__version__),
               "device_bytes": torch.cuda.get_device_properties(device).total_memory, "training_gpu_hours": training,
               "scope": "Prepared transcripts, A/V and supplied text features through live tokenization, "
                        "per-fit normalization, encoders, probe heads and host readout",

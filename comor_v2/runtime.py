@@ -1,4 +1,5 @@
 """Project-local artifact handling and deterministic experiment identities."""
+import onepass_paths as paths
 from contextlib import contextmanager
 from pathlib import Path
 import fcntl
@@ -8,8 +9,8 @@ import os
 import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = PROJECT / "outputs"
-DEFAULT_BACKBONE = PROJECT.parent / "models" / "Qwen" / "Qwen2.5-7B"
+DEFAULT_OUTPUT = paths.OUTPUT / "outputs"
+DEFAULT_BACKBONE = paths.MODELS / "Qwen" / "Qwen2.5-7B"
 
 
 def project_output(path):

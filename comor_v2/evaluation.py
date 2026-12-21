@@ -7,8 +7,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from scipy.stats import rankdata
-from sklearn.metrics import f1_score, r2_score
 
 from .runtime import atomic_target, file_hash, fingerprint, project_output, write_json
 
@@ -32,6 +30,7 @@ def _corr(x, y):
 
 
 def metrics(dataset, labels, predictions):
+    from sklearn.metrics import f1_score, r2_score
     """Upstream score conventions; selection_mae retains precision for checkpoint ties."""
     y = np.asarray(labels, dtype=np.float32).reshape(-1)
     p = np.asarray(predictions, dtype=np.float32).reshape(-1)
@@ -199,6 +198,7 @@ def _reference_rows(model, loader, normal, scale, dataset):
 
 
 def compare_reference(rows, reference):
+    from scipy.stats import rankdata
     observed, fixed = _index(rows), _index(reference)
     if set(observed) != set(fixed):
         raise ValueError("Routing and G reference have different sample IDs")

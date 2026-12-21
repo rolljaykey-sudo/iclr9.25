@@ -1,4 +1,5 @@
 """Fit static readouts with OOF only, audit validation, then evaluate locked checkpoints once."""
+import onepass_paths as paths
 import gc
 import time
 import numpy as np
@@ -11,17 +12,7 @@ from . import controls, fit, scoring as sc
 
 
 def check_revision(identity,arm,ds,kind,index):
-    if identity['p0_version']==version(arm):
-        return
-    # The first C3 deployment started before the RNG restoration argument fix.
-    # Neither the D probes nor resume path was entered for this uninterrupted C3 fit.
-    assert (arm,ds,kind,index)==('C3','mosi','deploy',1111)
-    old=ROOT/'revisions'/'fit_before_rng_fix.py'
-    assert sha(old)=='83f1719d13e6ba75e1b9b94945e39433c623f54a3d5c79ad202b920fa95eff84'
-    assert (PKG/'fit.py').read_text()==old.read_text().replace("rng'],dict(fit=learn)","rng'],device,dict(fit=learn)").replace("_restore_rng(rng,dict","_restore_rng(rng,device,dict")
-    expected=pr.fingerprint(dict(common=sha(PKG/'common.py'),controls=sha(PKG/'controls.py'),
-                                 fit=sha(old),original=sha(V3/'protocol.json'),arm=arm))
-    assert identity['p0_version']==expected
+    assert identity['p0_version']==version(arm)
 
 
 def status(ds,arm,dir_,split,tables,ctx,weights):
@@ -67,7 +58,7 @@ def status(ds,arm,dir_,split,tables,ctx,weights):
 @torch.inference_mode()
 def perturb(m,source,stats,tok,ds,arm,device,seed,ctx,weights,path):
     # Reuse V3's complete-case cross-video donor IDs with matched within-arm calls.
-    old=npz(pr.WORK/'reports/comor_v3_check_20261213'/f'{ds}_{seed}.npz')
+    old=npz(paths.REPORTS / 'comor_v3_check_20261213'/f'{ds}_{seed}.npz')
     ix,donor=old['ix'],old['donor']
     assert np.array_equal(np.asarray(source.ids)[ix],old['ids'])
     groups=np.array([s.partition('$_$')[0] for s in old['ids']])

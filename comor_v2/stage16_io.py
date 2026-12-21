@@ -1,4 +1,5 @@
-"""Immutable inputs, content-addressed run roots and hash-verified GPFS task receipts."""
+"""Immutable inputs, content-addressed run roots and hash-verified filesystem task receipts."""
+import onepass_paths as paths
 from contextlib import contextmanager
 import json
 import os
@@ -9,7 +10,7 @@ from time import monotonic, sleep
 from . import stage15_io as legacy
 from .runtime import PROJECT, DEFAULT_OUTPUT, base_identity, file_hash, fingerprint, write_json
 
-ROOT = PROJECT / "outputs_stage16"
+ROOT = paths.OUTPUT / "outputs_stage16"
 DATASETS = ("mosi", "sims")
 SEEDS = (1111, 2222, 3333)
 PAIRED = dict(zip(SEEDS, (2222, 3333, 1111)))
@@ -31,7 +32,7 @@ def claim(path):
         return
     try:
         with os.fdopen(fd, "w") as f:
-            json.dump(dict(host=socket.gethostname(), pid=os.getpid(), slurm=os.getenv("SLURM_JOB_ID")), f)
+            json.dump(dict(host=socket.gethostname(), pid=os.getpid(), slurm=os.environ.get('SLURM_JOB_ID', 'local')), f)
             f.flush()
             os.fsync(f.fileno())
         yield True
@@ -45,7 +46,6 @@ def source_protocol():
     """Bind immutable upstream files. Only official validation exports enter this inventory."""
     sources = sorted((PROJECT/"comor_v2").glob("*.py"))
     sources += sorted((PROJECT/"scripts").glob("*stage16*.py"))
-    sources += [PROJECT/"scripts"/"job_stage16_worker.slurm"]
     files = {str(p.relative_to(PROJECT)): file_hash(p) for p in sources}
     for dataset in DATASETS:
         locked = legacy.require_confirmed(dataset)

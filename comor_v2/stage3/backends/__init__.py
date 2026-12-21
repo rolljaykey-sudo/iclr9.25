@@ -1,7 +1,8 @@
 """Version-isolated dispatch. The Qwen 1.8B environment predates Qwen2."""
+import onepass_paths as paths
 from pathlib import Path
 
-MODEL_ROOT = Path("/gpfs/work/cpt/jiachenhou23/models/Qwen")
+MODEL_ROOT = paths.MODELS / "Qwen"
 DIRECTORIES = {"qwen18": MODEL_ROOT / "Qwen-1_8B", "qwen25_7b": MODEL_ROOT / "Qwen2.5-7B"}
 
 

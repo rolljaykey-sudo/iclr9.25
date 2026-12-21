@@ -302,7 +302,7 @@ def bench_dataset(ds,device):
                     peak_MiB=row['peak']/2**20,extra_MiB=row['extra']/2**20,TFLOPs=row['flops']/1e12,
                     max_score_delta=row['max_score_delta'],max_logit_delta=row['max_logit_delta']))
             save(output/f'q{int(q*100)}_b{b}.json',dict(ids=list(raw['id']),word_counts=raw['n_words'].tolist(),
-                 gpu=torch.cuda.get_device_name(),seed=seed,job=os.environ.get('SLURM_JOB_ID'),methods=metrics))
+                 gpu=torch.cuda.get_device_name(),seed=seed,job=os.environ.get('SLURM_JOB_ID', 'local'),methods=metrics))
             print(ds,q,b,{r['method']:round(r['median_ms'],2) for r in rows[-5:]},flush=True)
     sc.putcsv(output/'timing.csv',rows)
 
@@ -310,10 +310,10 @@ def bench_dataset(ds,device):
 def summarize():
     import csv
     allrows=[]
-    for ds in ('mosi', 'sims'):
+    for ds in ('mosi','sims'):
         with (ROOT/'efficiency'/ds/'timing.csv').open() as f:
             allrows+=list(csv.DictReader(f))
-    sc.putcsv(ROOT/'selected_efficiency.csv',allrows)
+    sc.putcsv(ROOT/'efficiency.csv',allrows)
     results=[]
     for b in ('1','4','8'):
         for method in METHODS:
@@ -328,14 +328,14 @@ def summarize():
                 median_extra_MiB=med('extra_MiB'),median_TFLOPs=med('TFLOPs'),
                 max_score_delta=max(float(r['max_score_delta']) for r in sub),
                 max_logit_delta=max(float(r['max_logit_delta']) for r in sub)))
-    sc.putcsv(ROOT/'selected_efficiency_summary.csv',results)
+    sc.putcsv(ROOT/'efficiency_summary.csv',results)
 
 
 if __name__=='__main__':
     check_base()
     device=tr._device()
     assert torch.cuda.device_count()==1
-    for ds in ('mosi', 'sims'):
+    for ds in ('mosi','sims'):
         if (ROOT/'efficiency'/ds/'timing.csv').exists():
             continue
         print(ds,torch.cuda.get_device_name(device))

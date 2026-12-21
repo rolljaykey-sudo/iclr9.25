@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.npz binary
+*.pdf binary
 *.pt binary
 *.pth binary
 *.pkl binary

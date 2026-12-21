@@ -1,4 +1,5 @@
 """Trainable adapters on local Qwen2.5-7B and Llama-2-7B base decoders."""
+import onepass_paths as paths
 from collections import defaultdict
 from functools import partial
 from types import MethodType
@@ -13,8 +14,8 @@ from comor_v2.stage3 import protocol as pr, data as dat
 from comor_v2.stage3_v3 import model as base
 from p0v3 import ensemble
 
-LLAMA = pr.WORK / 'models/Meta/Llama-2-7b-hf'
-QWEN = pr.WORK / 'models/Qwen/Qwen2.5-7B'
+LLAMA = paths.MODELS / 'Meta/Llama-2-7b-hf'
+QWEN = paths.MODELS / 'Qwen/Qwen2.5-7B'
 
 
 def tokenizer(bb):

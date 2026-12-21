@@ -1,81 +1,203 @@
-# CoMoR-OnePass: Single-Pass Multimodal Sentiment Analysis with Coalition Masking
+# OnePass: Verifiable Single-Pass Multimodal Auditing
 
-This repository contains the implementation, evaluation artifacts, and controlled ablation studies for **CoMoR-OnePass**, a single-pass multimodal sentiment analysis architecture built on a frozen `Qwen2.5-7B` backbone.
+**Separating Access, Sensitivity, and Utility in Multimodal Sentiment Analysis via Verifiable Single-Pass Auditing**
 
-Existing LLM-based multimodal sentiment adapters such as `MSE-Adapter` and `SentiLLM` inject audio-visual features into a frozen language model to predict a single fused score, often relying on autoregressive text decoding. `CoMoR-OnePass` instead packs a clean transcript prefix and an audio-visual coalition suffix into a single non-generative forward pass, producing four calibrated distributional sentiment readouts (`{T, TA, TV, TAV}`) simultaneously while isolating the pure-text anchor from multimodal attention and gradient interference.
+This branch contains the complete implementation, frozen per-clip evaluation artifacts, CPU mechanism verifier, and table/figure replay suite for **OnePass**.
 
-[Supplementary experiments](supplementary_experiments/README.md) compare V3 with independently trained text models on Qwen2.5-7B and Llama-2-7B, separate auxiliary supervision from readout changes, and decompose the MAE gains.
+OnePass packs a clean transcript prefix and an audio-visual coalition suffix into one non-generative forward pass of a frozen 7B decoder (`Qwen2.5-7B` or `Llama-2-7b-hf`), simultaneously emitting four structurally isolated subset predictions (`{T, TA, TV, TAV}`) under a static out-of-fold simplex readout. This single-pass design separates **structural access** (which modalities can causally affect each subset score), **causal sensitivity** (exact 4-corner intervention shifts and interaction residuals), and **predictive utility** (matched out-of-sample MAE and polarity/magnitude decomposition).
 
-## Test-Set Performance Across Four Benchmarks
+## Main Results at a Glance
 
-All `CoMoR-OnePass` models were trained across three deployment seeds (`1111`, `2222`, `3333`) using validation-only checkpoint selection and 5-fold source-video-grouped out-of-fold readout fitting. Full comparisons against published non-LLM and LLM-adapter baselines are provided in [`outputs_stage3_v3/paper_external_comparison.md`](outputs_stage3_v3/paper_external_comparison.md) and [`outputs_stage3_v3/test_summary.md`](outputs_stage3_v3/test_summary.md). Per-seed records for same-backbone (`Qwen2.5-7B`) reproductions of `SentiLLM` (published baseline) and `MSE-Router` (an earlier internal routing baseline), including a separate aligned CMU-MOSI run excluded from the unaligned table below, are archived in [`outputs_stage3_v3/qwen25_7b_baselines/`](outputs_stage3_v3/qwen25_7b_baselines/README.md).
+### 1. Structural Access & Isolation (CH-SIMS, Table 1)
 
-| Dataset (Test) | Method | MAE ↓ | Corr ↑ | Acc2 (%) ↑* | F1 (%) ↑* | Acc5 (%) ↑ | Acc7 / Acc3 (%) ↑ |
-| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CMU-MOSI** (n = 686) | Self-MM | 0.708 | 0.796 | 85.46 | 85.43 | 53.47 | 46.67 (Acc7) |
-| **CMU-MOSI** (n = 686) | MSE-Adapter (ChatGLM3-6B) | 0.672 ± 0.012 | 0.834 | 88.38 | 88.30 | 55.66 | 46.38 (Acc7) |
-| **CMU-MOSI** (n = 686) | MSE-Router (Qwen2.5-7B, internal) | 0.5613 ± 0.0088 | 0.8749 | 87.55 | 87.39 | **61.13** | **52.97** (Acc7) |
-| **CMU-MOSI** (n = 686) | SentiLLM (Qwen2.5-7B) | 0.5852 ± 0.0171 | 0.8747 | **89.68** | **89.69** | 57.92 | 49.27 (Acc7) |
-| **CMU-MOSI** (n = 686) | **CoMoR-OnePass (Qwen2.5-7B)** | **0.530 ± 0.005** | **0.894** | 89.63 | 89.65 | 60.98 | 52.19 (Acc7) |
-| **CMU-MOSEI** (n = 4,659) | CENET | 0.526 | 0.778 | 86.38 / 83.52 | 86.32 / 83.85 | 56.15 | 54.26 (Acc7) |
-| **CMU-MOSEI** (n = 4,659) | MSE-Adapter (ChatGLM3-6B) | 0.516 ± 0.018 | 0.786 | 74.80 / **86.61** | 75.01 / **86.31** | 56.89 | 54.81 (Acc7) |
-| **CMU-MOSEI** (n = 4,659) | SentiLLM (Qwen2.5-7B) | 0.4974 ± 0.0034 | 0.8094 | 87.50 / 82.81 | 87.50 / 83.32 | 57.59 | 55.76 (Acc7) |
-| **CMU-MOSEI** (n = 4,659) | **CoMoR-OnePass (Qwen2.5-7B)** | **0.460 ± 0.0004** | **0.838** | **89.16** / 85.66 | **89.12** / 85.97 | **59.87** | **57.84** (Acc7) |
-| **CH-SIMS** (n = 457) | MTFN | 0.395 | 0.666 | 81.09 | 81.01 | 40.31 | 68.80 (Acc3) |
-| **CH-SIMS** (n = 457) | MSE-Adapter (ChatGLM3-6B) | 0.395 ± 0.022 | 0.626 | 79.47 | 77.39 | 41.62 | 62.80 (Acc3) |
-| **CH-SIMS** (n = 457) | SentiLLM (Qwen2.5-7B) | 0.4238 ± 0.0095 | 0.6207 | 79.80 | 79.71 | 40.92 | 67.54 (Acc3) |
-| **CH-SIMS** (n = 457) | **CoMoR-OnePass (Qwen2.5-7B)** | **0.321 ± 0.004** | **0.765** | **84.83** | **85.06** | **53.76** | **73.89** (Acc3) |
-| **CH-SIMS v2** (n = 1,034) | MulT | 0.291 | 0.738 | 80.68 | 80.73 | 54.81 | 73.19 (Acc3) |
-| **CH-SIMS v2** (n = 1,034) | MSE-Adapter (ChatGLM3-6B) | 0.306 ± 0.023 | 0.705 | 81.43 | 81.30 | 53.91 | 75.22 (Acc3) |
-| **CH-SIMS v2** (n = 1,034) | MSE-Router (Qwen2.5-7B, internal) | 0.2847 ± 0.0081 | 0.7277 | 82.33 | 82.15 | 58.03 | 76.47 (Acc3) |
-| **CH-SIMS v2** (n = 1,034) | SentiLLM (Qwen2.5-7B) | 0.3146 ± 0.0031 | 0.6984 | 78.92 | 79.00 | 50.19 | 72.99 (Acc3) |
-| **CH-SIMS v2** (n = 1,034) | **CoMoR-OnePass (Qwen2.5-7B)** | **0.242 ± 0.005** | **0.794** | **84.72** | **84.80** | **62.99** | **78.72** (Acc3) |
+Opening only the two cross-bank edges (`Audio bank -> TV cues` and `Vision bank -> TA cues`, control **C3**) leaves predictive MAE and label-alignment nearly unchanged, yet breaks subset isolation and induces cross-stream sign reversals.
 
-*\*`Acc2` and `F1` follow standard MMSA definitions: `Non0` on CMU-MOSI, `Non0 / Has0` on CMU-MOSEI, and `Mult_acc_2 / F1_score` on CH-SIMS and CH-SIMS v2.*
+| Metric (CH-SIMS) | C3 (Cross-bank open) | **OnePass (Isolated)** |
+|---|---:|---:|
+| Test MAE ↓ | 0.32288 | **0.32062** |
+| Modality label alignment $G$ | 0.01885 | 0.01875 |
+| Max. excluded-branch shift (cross-source audio swap) | 1.09206 | **0** |
+| Nominal $p_{TV}$ sign flips under audio swap | 51 / 1,356 | **0 / 1,356** |
+| 4-corner interaction residual $R_I$ | 0.43715 | **$2.64 \times 10^{-16}$** |
 
-## Controlled Architecture Ablations (CMU-MOSI and CH-SIMS)
+### 2. Matched Predictive Utility Across Four Benchmarks & Two Backbones (Table 2B)
 
-[Directory overview](outputs_p0v3/README.md) · [Empirical findings](outputs_p0v3/findings.md) · [Full report](outputs_p0v3/report.md) · [Modality swaps and paired contrasts](outputs_p0v3/evidence.md) · [Per-seed CSV](outputs_p0v3/comparisons.csv) · [Ablation code & verifier](p0v3/README.md)
+Seed-averaged test MAE (3 deployment seeds: `1111`, `2222`, `3333`; lower is better). `*` marks 95% source-video-grouped cluster bootstrap CIs excluding zero (5,000 draws).
 
-To separate the effects of coalition query structure, cross-modal attention masking, text `K/V` gradient detachment, and two-stage text freezing, ten retrained controls (`B1`–`B4`, `C1`–`C3`, `D1`–`D3`) were evaluated across five source-video-grouped folds and three deployment seeds per dataset (160 fits and 20 held-out evaluations). Because dynamic routing converged to zero mixing weight on both datasets in `CoMoR-OnePass`, both the `CoMoR-OnePass` baseline and all controls below use out-of-fold static simplex fusion (seed-averaged test MAE, lower is better):
+| Backbone | Dataset | Text | B1 | Train-2 | Read-2 | **OnePass** | Text − OP | B1 − OP |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-7B | CMU-MOSI | 0.5304 | 0.5570 | 0.5285 | **0.5272** | 0.5302 | +0.0002 | +0.0267* |
+| Qwen2.5-7B | CMU-MOSEI | 0.4711 | 0.4750 | 0.4629 | 0.4619 | **0.4600** | +0.0111* | +0.0150* |
+| Qwen2.5-7B | CH-SIMS | 0.3568 | 0.3489 | 0.3295 | 0.3275 | **0.3206** | +0.0362* | +0.0283* |
+| Qwen2.5-7B | CH-SIMS v2 | 0.2949 | 0.2529 | 0.2507 | 0.2446 | **0.2415** | +0.0534* | +0.0114* |
+| Llama-2-7B | CMU-MOSI | 0.5547 | 0.5752 | **0.5437** | 0.5441 | 0.5474 | +0.0073 | +0.0278* |
+| Llama-2-7B | CH-SIMS | 0.4257 | 0.3956 | 0.4109 | 0.3862 | **0.3708** | +0.0550* | +0.0249* |
 
-| Configuration | CMU-MOSI | CH-SIMS |
-| --- | ---: | ---: |
-| CoMoR-OnePass internal text head (`T`) | 0.53580 | 0.35882 |
-| B1 · Single full-input head | 0.55696 | 0.34894 |
-| B2 · Four heads on one full-input representation | 0.56993 | 0.33666 |
-| B3 · Four independent full-input queries | 0.56938 | 0.33871 |
-| B4 · Text head and three full-input queries | 0.53088 | 0.33706 |
-| CoMoR-OnePass (static simplex fusion) | 0.53021 | 0.32062 |
+### 3. Single-Pass Efficiency & 4-Corner Interventions (Tables 3 & 4)
 
-On CH-SIMS, `CoMoR-OnePass` outperforms `B4` by `0.01644` MAE (95% paired bootstrap CI `[0.00347, 0.02927]`) and reduces inter-branch absolute-error correlation from `0.785` to `0.674`, whereas on CMU-MOSI the `B4 - CoMoR-OnePass` interval spans zero. Cross-video modality permutations (`C1`–`C3`) and LoRA gradient probes (`D1`–`D3`) verify that the 4D mask and `K/V` detach eliminate cross-modal forward shifts and multimodal-to-text LoRA gradients as designed, though relaxing either constraint in isolation yields test-MAE intervals that span zero. On an RTX 3090, `OnePass` runs `1.17x` to `2.26x` faster than four-view batched execution (`Batch4`) across batch sizes `1` to `8`.
+- **Latency (RTX 3090, 24 configurations across 4 datasets × 2 token buckets × batch sizes 1/4/8)**: `OnePass` (4 views, `1.00×`) stays near single-head `B1` (`0.93×`, range `0.86–0.97×`) while outperforming `Batch4` (`1.23×`, range `1.14–2.49×`) and `SharedKV` (`2.68×`, range `1.66–3.01×`).
+- **Paired AV interventions (common multi-clip recipients)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`).
 
-## Architecture Overview (`comor_v2/stage3_v3/`)
+## Quick CPU Verification (~15 seconds)
 
-- **Block-masked single-pass coalition decoder (`comor_v2/stage3_v3/model.py`)**: Concatenates the clean transcript prefix `[B_T, X, P_T]` with the multimodal coalition suffix `[B_M, A1..4, V1..4 | Q_A, R_A | Q_V, R_V | tail32(X), Q_AV, R_AV]` in a single `Qwen2.5-7B` forward pass. A 4D boolean attention mask, detached clean-prefix `K/V` states, and role-indexed upper-layer `Q/V` LoRA adapters keep the `T` anchor invariant to audio-visual inputs while producing distributional logits over `{T, TA, TV, TAV}`.
-- **Multi-scale differential temporal encoder (`comor_v2/stage3_v3/encoder.py`)**: Extracts 96 temporal patches augmented with lag-1 and lag-4 RMS temporal differences via dilated depthwise-separable 1D convolutions (`96d` audio, `192d` vision), refreshing coalition readout states across transformer blocks `14..17` through vectorized bf16 `SiteRefresh` modules.
-- **Two-clock optimization and subset dropout (`comor_v2/stage3_v3/training.py`)**: Trains LoRA adapters, temporal encoders, and distributional HL-Gauss readout heads on frozen `Qwen2.5-7B` weights using structured subset dropout (SSD), a `SoftMin` specialist competition term, and an earlier freeze horizon for the text anchor (`K_T < K_M`) tracked with `EMA_T`.
-- **Out-of-fold coalition calibration and readout (`comor_v2/stage3_v3/readout.py`)**: Fits temperature scaling, affine score calibration, static simplex weights, and bounded `C + U` routing gates (`15` 1D Wasserstein/polarity-opposition features, `8` predictive-entropy/zero-crossing ambiguity features, and `4` modality presence/quality indicators) on 5-fold source-video-grouped training OOF predictions.
+This repository supports two offline CPU checks without downloading corpora or 7B checkpoints: (1) a live tiny-decoder mechanism & theorem check through the production OnePass code, and (2) an independent numerical replay from frozen per-clip predictions and timing records that verifies all 11 paper tables and regenerates both vector figures.
+
+Use Python 3.10 with the dependencies in `requirements.txt` (an existing compatible environment is sufficient):
+
+```bash
+python3.10 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python verify_mechanisms.py
+python replay_paper.py
+python replay_paper.py --figures
+```
+
+The last two commands run the same numerical audit; pass `--figures` to also recreate both vector PDFs under `replay_outputs/`. Run with standard Python (assertions enabled). Numerical replay requires only NumPy; PDF rendering requires Matplotlib; the live decoder check uses PyTorch, Transformers, SciPy, and scikit-learn. The tested stack uses Python 3.10, PyTorch 2.0.1, Transformers 4.44.2, and NumPy 1.26.x.
+
+- **Live check (`verify_mechanisms.py`).** Runs a four-layer, width-16 Qwen2 decoder with randomly initialized weights on nine synthetic clips, verifying the 4D attention mask difference, span-local rotary indices, `SiteRefresh` hooks, OOF calibration/simplex fitting, exact zero excluded-path shift and `< 1e-13` interaction residual for OnePass versus nonzero leakage/residual for C3, plus exact rational checks for routing, polarity locking, feature deletion, 5-way gain partitioning, and path cancellation.
+- **Frozen replay (`replay_paper.py`).** Independently recomputes all 11 tables (Tables 1–11) from native per-clip `.npz` scores and measured timings, asserting exact match against `artifacts/reference_numbers.json` and `artifacts/paper_cells.json`. Writes `replay_outputs/recomputed.json`, and with `--figures` regenerates vector-only `replay_outputs/fig1_architecture.pdf` and `replay_outputs/fig2_auditing.pdf`.
 
 ## Repository Layout
 
-- `comor_v2/stage3_v3/`: Core `CoMoR-OnePass` model, temporal encoder, training loop, OOF readout fitter, and grouped task runner (earlier developmental iterations `stage15`–`stage3_pure` are retained under `comor_v2/` for baseline reproduction and protocol hash continuity; see [`docs/archive/`](docs/archive/README.md)).
-- `p0v3/` and `outputs_p0v3/`: Retrained 10-control architecture ablation suite, RTX 3090 execution-path benchmarks, SHA-256-verified training/assessment receipts, and English empirical reports.
-- `outputs_stage3_v3/`: Four-dataset validation and test summaries, external baseline comparison tables, RTX 3090 latency profiles, protocol manifest (`onepass_v3/protocol.json`), and per-seed `.npz` prediction tables (checkpoint `.pt` weights are omitted via `.gitignore`).
-- `scripts/` and `tests/`: Multi-GPU task-queue workers (`scripts/run_s3_v3.py`), locked test-set evaluator (`scripts/eval_s3_v3_test.py`), portable Slurm templates, and CPU unit/contract test suites (`tests/test_s3_v3.py`).
+| Path | Role |
+|---|---|
+| `verify_mechanisms.py` | Fast CPU live-decoder isolation test (OnePass vs C3) and exact algebraic checks |
+| `replay_paper.py`, `figures.py` | Independent CPU audit of Tables 1–11 and vector PDF figure generator |
+| `onepass_paths.py` | Environment-variable path configuration (`ONEPASS_{DATA,MODEL,OUTPUT,REPORTS}_ROOT`) |
+| `comor_v2/stage3_v3/` | Core OnePass architecture (`model.py`, `encoder.py`, `training.py`, `readout.py`, `runner.py`) |
+| `comor_v2/` | Shared preparation, decoder wrappers, evaluation, and protocol helpers required by imports |
+| `p0v3/` | Matched architecture controls (`B1`–`B4`, `C1`–`C3`, `D1`–`D3`), OOF scoring, and latency profiler |
+| `acl_p0/` | Cross-backbone (`Qwen2.5-7B` & `Llama-2-7B`) independent Text, B1, Train-2, Read-2, and OnePass suite |
+| `acl_suppl_zero/` | 4-corner interventions, Llama swaps, polarity-locked swaps, val-vs-OOF & $\kappa$ ablations, matched RTX 3090 profiling |
+| `mca_control/`, `no_ssd_ablation/`, `acl_revision_exp/` | Direct control, SSD-off 2×2 interaction ablations, and component ablations (`NoRefresh`, `Scalar_L1`, `NoPolarity`, `NoSoftmin`, `B1_Large_NoSSD`, `B1_Direct_NoSSD`, CH-SIMS v2 controls) |
+| `scripts/` | Data preparation, grouped GPU training, sealed test evaluation, and cross-source swap entry points |
+| `tests/test_s3_v3.py` | Core OnePass unit/contract test suite |
+| `artifacts/` | Sanitized per-clip `.npz` prediction/intervention arrays (81 archives, 822 tensors), latency JSON, and summary CSVs |
 
-## Verification and Reproduction
+## Paper-to-Code Map
+
+| Paper location | Implementation and replay entry points |
+|---|---|
+| §1 and §6.1, Table 1 | `p0v3/controls.py` defines C3. `acl_suppl_zero/interventions.py` collects common recipients. `replay_paper.interventions` recomputes label alignment, sign reversals, shifts, and residuals. |
+| §3, Figure 1, Appendices A–B | `comor_v2/stage3_v3/model.py` packs spans and applies attention. `encoder.py` contains temporal pooling and `SiteRefresh`. `training.py`, `readout.py`, and `runner.py` implement optimization, OOF calibration, and execution. `verify_mechanisms.py` tests both propositions. |
+| §§4–5, Tables 2B and 6, Appendix C | `acl_p0/{models,train,assess}.py`, `p0v3/{ensemble,scoring}.py`, and `acl_revision_exp/` provide matched systems. `replay_paper.matched` checks 30 rows and 24 contrasts. |
+| Tables 3 and 10, Appendix E | `p0v3/bench.py` and `acl_suppl_zero/profile_clean.py` provide execution modes. `replay_paper.profiles` recomputes measured medians and ratios. |
+| §§6.2–6.3, Table 4, Figure 2 | `scripts/run_cross_swaps.py`, `acl_suppl_zero/{llama_swaps,interventions,locked_swaps}.py`, `replay_paper.interventions`, `components`, and `figures.py` cover replacement, zeroing, and deletion. |
+| Table 5, Appendix A | `artifacts/training.csv`, `selection.csv`, and `reference_numbers.json` retain training and calibration summaries. |
+| Table 7, Appendix C | `replay_paper.unseen` derives edition overlap from test IDs and the v2 training source list. |
+| Table 8, Appendix D | `p0v3/`, `mca_control/` (Direct), `no_ssd_ablation/`, `acl_revision_exp/`, and `acl_suppl_zero/zero_gpu.py` implement the controls. `replay_paper.ablations` works from test scores. |
+| Table 9, Appendix E | `replay_paper.audit` checks assignments, fixed weights, all ten systems, and the six active dual-path responses. |
+| §6.4, Table 11, Appendix F | `replay_paper.partition` and `gains` check unrestricted gain, masking, polarity locking, rescaling, and equal averaging. |
+
+## What the Artifacts Contain
+
+`artifacts/full/{backbone}_{dataset}.npz` stores IDs, native target `y`, audio and vision presence, seeds `1111/2222/3333`, and native-scale scores in seed-by-clip order. `T` denotes independent Text, `B1` single-head fusion, `A` Train-2, `B` Read-2, and `C` OnePass. `internal_T` is the within-model text score. `valid_text` and `valid_y` allow the replay to refit a separate nonnegative MAE slope per seed (clipped to `[-1, 1]` on Chinese datasets, unbounded on English datasets, checked against `rescaled`).
+
+Qwen files also store scalar outputs for validation-only calibration (`validation`) and zero median mixing (`kappa0`). MOSI and CH-SIMS include all Table 8 controls. CH-SIMS includes modality annotations, paired heads, and a conflict mask derived from opposite nonzero signs between the human text label and either human sensor label. CH-SIMS v2 includes `B3`/`B4`/`C3` scores and the training source list.
+
+| Folder under `artifacts/` | Archives | Population |
+|---|---:|---|
+| `full` | 6 | All test clips for each backbone and dataset |
+| `primary` | 12 | Qwen, four datasets, complete clips |
+| `repeat` | 12 | Independent `AV2` donors and `AV` scores only |
+| `interventions` | 33 | OnePass in four conditions on two datasets and C3 in three conditions on CH-SIMS |
+| `llama` | 6 | Llama primary assignments |
+| `direct` and `nossd` | 12 | Direct and OnePass without stochastic sensor dropout |
+
+Corner arrays use columns `[T, TA, TV, TAV, fused]`. The four keys are `clean`, `A`, `V`, `AV`. `AV2` shares the primary clean baseline and supplies no single-stream corners. `ix` indexes full-test rows; `donor` indexes the local complete cohort or eligible within-source cohort. For matched comparisons, apply `paired` to recipients after assigning donors (preserving the five singleton donors in the CH-SIMS cross-source draw). Deletion uses availability codes `3, 2, 1, 0`, so the fixed-weight residual is undefined there.
+
+For MOSI vision, the printed path means sum to `0.04631 + 0.04335 = 0.08966` (unrounded `0.08966551774692777`); the replay uses unrounded changes for the `13.9%` cancellation estimate.
+
+A source is the prefix of the benchmark ID before `$_$`. The 5,000 bootstrap draws use NumPy's default generator with seed `20261213` and sorted unique sources: average paired errors over seeds first, resample whole videos, divide summed errors by the sampled clip count, and take the 2.5th and 97.5th percentiles.
+
+## Full Reproduction on One GPU
+
+Use a Linux machine with a visible BF16-capable CUDA GPU, a CUDA build of PyTorch, and sufficient storage for checkpoints, ragged features, and caches. The published latency session used an RTX 3090. Run from the repository root; all commands use local files with no scheduler or remote API required after obtaining the licensed inputs.
 
 ```bash
-# 1. Verify all 160 ablation fit receipts, SHA-256 digests, and reported table values (Python 3.10+ stdlib only)
-python -B -m p0v3.check_release
-
-# 2. Run CPU unit tests for 4D mask causality, K/V gradient isolation, two-clock resumption, and readout contracts
-CUDA_VISIBLE_DEVICES='' python -B -m unittest tests/test_s3_v3.py -v
-
-# 3. Run grouped training and validation workers on an allocated GPU (accesses train/valid splits only)
-python -B scripts/run_s3_v3.py --datasets mosi,sims,simsv2,mosei
-
-# 4. Evaluate locked deployment checkpoints on the held-out test splits once validation receipts are complete
-python -B scripts/eval_s3_v3_test.py --datasets mosi,mosei,sims,simsv2
+export CUDA_VISIBLE_DEVICES=0
+export ONEPASS_DATA_ROOT="$PWD/data"
+export ONEPASS_MODEL_ROOT="$PWD/models"
+export ONEPASS_OUTPUT_ROOT="$PWD/runs"
+export ONEPASS_REPORTS_ROOT="$PWD/reports"
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
 ```
+
+Place base model snapshots (configuration, fast tokenizer, safetensors index, and all indexed shards) under `$ONEPASS_MODEL_ROOT/Qwen/Qwen2.5-7B/` and `$ONEPASS_MODEL_ROOT/Meta/Llama-2-7b-hf/`. Place the original processed MMSA feature pickles under `$ONEPASS_DATA_ROOT/` preserving official split dictionaries, clip order, transcripts, labels, lengths, and unaligned feature arrays (`scripts/prepare.py` verifies the registered SHA-256 digests in `comor_v2/stage3/protocol.py`):
+
+| Key | Relative feature path | Audio / vision widths | Test / complete |
+|---|---|---:|---:|
+| `mosi` | `CMU-MOSI/Processed/unaligned_50.pkl` | 5 / 20 | 686 / 685 |
+| `mosei` | `CMU-MOSEI/Processed/unaligned_50.pkl` | 74 / 35 | 4659 / 4599 |
+| `sims` | `CH-SIMS/Processed/unaligned_39.pkl` | 33 / 709 | 457 / 457 |
+| `simsv2` | `SIMS_V2/ch-simsv2s.pkl` | 25 / 177 | 1034 / 1034 |
+
+### Prompts
+
+The collator appends the following literal text after the transcript. OnePass uses `TEXT_PROMPTS` in `comor_v2/stage3/data.py` for both backbones (MOSI/MOSEI share the English template; CH-SIMS/CH-SIMS v2 share the Chinese template):
+
+```text
+Please predict the sentiment intensity of the above text in the range [-3.0, +3.0]. Assistant: The sentiment is
+请对上述文本的情感强度进行预测，范围在[-1.0, 1.0]之间。响应: 情感为
+```
+
+`comor_v2/stage3/data.py` also defines `MULTIMODAL_PROMPTS` for the earlier multimodal collator:
+
+```text
+Please predict the sentiment intensity of the above multimodal content in the range [-3.0, +3.0]. Assistant: The sentiment is
+请对上述多模态内容的情感强度进行预测，范围在[-1.0, 1.0]之间。响应: 情感为
+```
+
+### Command Order
+
+1. **Core OnePass (Qwen2.5-7B across all 4 datasets, OOF calibration, sealed test, and cross-source swaps):**
+
+```bash
+set -e
+python -m scripts.prepare
+python -m scripts.run_s3_v3 --datasets mosi,mosei,sims,simsv2
+python -m scripts.eval_s3_v3_test
+python -m scripts.run_cross_swaps --seed-mode primary mosi mosei sims simsv2
+python -m scripts.run_cross_swaps --seed-mode repeat mosi mosei sims simsv2
+python -m p0v3.scoring
+```
+
+2. **Architecture controls (`B1`–`B4`, `C1`–`C3`, `D1`–`D3`), timing benchmarks, and matched cross-backbone (`Qwen2.5-7B` & `Llama-2-7B`) suite:**
+
+```bash
+python -m p0v3.worker
+python -m p0v3.bench
+python -m acl_p0.plan --seal
+python -m acl_p0.assess
+python -m acl_p0.worker
+python -m acl_p0.report
+```
+
+3. **Direct control, SSD-off ablations, and component/v2 controls:**
+
+```bash
+python -m mca_control.worker
+python -m mca_control.report
+python -m no_ssd_ablation.worker
+python -m no_ssd_ablation.report
+python -m acl_revision_exp.worker --tracks v2_core,core_ablate,text_cap12,deep_ablate,mosei_core
+python -m acl_revision_exp.report
+```
+
+4. **Calibration ablations, Llama swaps, common-recipient 4-corner interventions, polarity-locked swaps, and matched RTX 3090 profiling:**
+
+```bash
+python -m acl_suppl_zero.zero_gpu
+python -m acl_suppl_zero.llama_swaps
+python -m acl_suppl_zero.interventions
+python -m acl_suppl_zero.locked_swaps
+python -m acl_suppl_zero.profile_clean
+```
+
+## Scope and Provenance
+
+This branch excludes raw media, transcripts, feature pickles, model weights, checkpoints, cluster job records, training logs, and full histogram tensors. Obtain each dataset and base model under its applicable license.
+
+As noted in Appendix D of the paper, the original Direct OOF fold-4 receipts for MOSI and CH-SIMS were replaced after scoring; the saved assessment and frozen predictions support verification of the reported results, and fresh Direct runs fit all five folds with new receipts.

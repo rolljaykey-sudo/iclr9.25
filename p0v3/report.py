@@ -1,310 +1,241 @@
-"""Rebuild the ablation report from committed artifacts only, without model or training dependencies."""
+"""Rebuild the P0 report from committed artifacts only. No model or training dependencies."""
+import onepass_paths as paths
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime,timezone,timedelta
 from statistics import mean
-import hashlib, json, csv, io, tempfile, os, fcntl, sys
+import hashlib,json,csv,io,tempfile,os,fcntl,sys
 from importlib.util import find_spec
 from collections import defaultdict
 
-ROOT = Path(__file__).resolve().parents[1] / 'outputs_p0v3'
-DATA = ['mosi', 'sims']
-SEEDS = [1111, 2222, 3333]
-ARMS = {
-    'B1': 'Single full-input (`TAV`) prediction head',
-    'B2': 'Four prediction heads sharing one full-input (`TAV`) hidden state',
-    'B3': 'Four independent full-input (`TAV`) queries with role-split upper-layer LoRA',
-    'B4': 'Dedicated clean text head (`T`) plus three full-input (`TAV`) queries',
-    'C1': 'Standard lower-triangular causal attention mask with consecutive RoPE positions',
-    'C2': 'CoMoR-OnePass clean-text edges and RoPE positions preserved; causal attention opened across the multimodal suffix',
-    'C3': 'Cross-modal visibility opened solely for `TA` and `TV` queries across both audio and visual banks',
-    'D1': 'Text `K/V` gradients enabled under continuous joint training (no stage-two text freeze)',
-    'D2': 'Text `K/V` gradients blocked under continuous joint training (no stage-two text freeze)',
-    'D3': 'Text `K/V` gradients enabled during stage one, with stage-two text freezing retained',
+ROOT=paths.OUTPUT/'outputs_p0v3'
+DATA=['mosi','sims']
+SEEDS=[1111,2222,3333]
+ARMS={
+'B1':'单一 TAV 预测头',
+'B2':'同一个 TAV 隐状态，四个预测头',
+'B3':'四组独立 TAV 查询和高层 LoRA',
+'B4':'纯文本和三组 TAV 查询',
+'C1':'标准下三角掩码和连续位置编号',
+'C2':'保留 V3 文本边及位置，放开多模态区因果连接',
+'C3':'仅开放 TA、TV 对两个音视频输入区的访问',
+'D1':'允许 K/V 梯度，持续联合训练',
+'D2':'阻断 K/V 梯度，持续联合训练',
+'D3':'允许 K/V 梯度，第二阶段冻结文本',
 }
-DISPLAY = dict(mosi='MOSI', mosei='MOSEI', sims='CH-SIMS', simsv2='SIMS-V2')
-BASE = ROOT.parent / 'outputs_stage3_v3' / 'onepass_v3'
+DISPLAY=dict(mosi='MOSI',mosei='MOSEI',sims='CH-SIMS',simsv2='SIMS-V2')
+BASE=ROOT.parent/'outputs_stage3_v3'/'onepass_v3'
 
 
 def get(f):
-    return json.loads(f.read_text(encoding='utf-8'))
+    return json.loads(f.read_text())
 
 
 def readcsv(f):
-    with f.open(encoding='utf-8', newline='') as h:
+    with f.open() as h:
         return list(csv.DictReader(h))
 
 
-def atomic(name, content):
-    path = ROOT / name
-    with tempfile.NamedTemporaryFile(dir=ROOT, mode='w', encoding='utf-8', newline='\n', delete=False) as h:
+def atomic(name,content):
+    path=ROOT/name
+    with tempfile.NamedTemporaryFile(dir=ROOT,mode='w',delete=False) as h:
         h.write(content)
-    os.replace(h.name, path)
+    os.replace(h.name,path)
 
 
-def writecsv(name, rows):
+def writecsv(name,rows):
     if not rows:
         return
-    h = io.StringIO()
-    w = csv.DictWriter(h, list(rows[0]), lineterminator='\n')
+    h=io.StringIO()
+    w=csv.DictWriter(h,list(rows[0]))
     w.writeheader()
     w.writerows(rows)
-    atomic(name, h.getvalue())
+    atomic(name,h.getvalue())
 
 
 def hash_file(f):
-    h = hashlib.sha256()
+    h=hashlib.sha256()
     with f.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(2**20), b''):
+        for chunk in iter(lambda:stream.read(2**20),b''):
             h.update(chunk)
     return h.hexdigest()
 
 
-def table(headers, rows):
+def table(headers,rows):
     def row(x):
-        return '| ' + ' | '.join(map(str, x)) + ' |'
-    return [row(headers), row(['---'] * len(headers)), *map(row, rows), '']
+        return '| '+' | '.join(map(str,x))+' |'
+    return [row(headers),row(['---']*len(headers)),*map(row,rows),'']
 
 
 def run(verify=False):
-    now = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
-    completed = 0
-    metrics = []
-    grads = []
-    curves = []
-    swaps = []
-    correction = []
-    failures = []
-    grid = {}
+    now=datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S')
+    completed=0
+    metrics=[]
+    grads=[]
+    curves=[]
+    swaps=[]
+    correction=[]
+    progress=[]
+    failures=[]
+    grid={}
     for arm in ARMS:
         for ds in DATA:
-            count = 0
-            tags = {}
-            for i in (*range(5), *SEEDS):
-                kind = 'deploy' if i in SEEDS else 'oof'
-                dir_ = ROOT / arm / ds / kind / str(i)
-                note = dir_ / 'fit.json'
-                if (dir_ / 'failure.json').exists():
+            count=0
+            tags={}
+            for i in (*range(5),*SEEDS):
+                kind='deploy' if i in SEEDS else 'oof'
+                dir_=ROOT/arm/ds/kind/str(i)
+                note=dir_/'fit.json'
+                if (dir_/'failure.json').exists():
                     failures.append(str(dir_.relative_to(ROOT)))
                 if not note.exists():
                     continue
-                d = get(note)
-                assert d['identity']['arm'] == arm and d['identity']['dataset'] == ds and d['identity']['index'] == i
-                assert len(d['history']) == d['identity']['clocks'][1]
-                tags[str(i)] = hash_file(note)
+                d=get(note)
+                assert d['identity']['arm']==arm and d['identity']['dataset']==ds and d['identity']['index']==i
+                assert len(d['history'])==d['identity']['clocks'][1]
+                tags[str(i)]=hash_file(note)
                 if verify:
-                    assert d['identity']['clocks'] == get(BASE / ds / kind / str(i) / 'fit.json')['identity']['clocks']
-                    for f, h in d['sha256'].items():
-                        assert hash_file(dir_ / f) == h, dir_ / f
-                count += 1
-                if kind == 'deploy':
+                    assert d['identity']['clocks']==get(BASE/ds/kind/str(i)/'fit.json')['identity']['clocks']
+                    for f,h in d['sha256'].items():
+                        assert hash_file(dir_/f)==h,dir_/f
+                count+=1
+                if kind=='deploy':
                     for e in d['history']:
                         if e['text_valid_mae'] is not None:
-                            curves.append(dict(arm=arm, ds=ds, seed=i, epoch=e['epoch'], joint=e['joint'], text_valid_mae=e['text_valid_mae']))
-                        for k, g in enumerate(e['grad']):
-                            grads.append(dict(arm=arm, ds=ds, seed=i, epoch=e['epoch'], batch=k, **g))
-            completed += count
-            where = ROOT / arm / ds / 'assess' / '0'
-            if (where / 'failure.json').exists():
+                            curves.append(dict(arm=arm,ds=ds,seed=i,epoch=e['epoch'],joint=e['joint'],text_valid_mae=e['text_valid_mae']))
+                        for k,g in enumerate(e['grad']):
+                            grads.append(dict(arm=arm,ds=ds,seed=i,epoch=e['epoch'],batch=k,**g))
+            completed+=count
+            where=ROOT/arm/ds/'assess'/'0'
+            if (where/'failure.json').exists():
                 failures.append(str(where.relative_to(ROOT)))
-            ready = (where / 'fit.json').exists()
-            grid[arm, ds] = 'Evaluated' if ready else f'{count}/8'
+            ready=(where/'fit.json').exists()
+            grid[arm,ds]='已评估' if ready else f'{count}/8'
             if not ready:
                 continue
-            report = get(where / 'fit.json')
-            assert count == 8 and report['source'] == tags
+            report=get(where/'fit.json')
+            assert count==8 and report['source']==tags
             if verify:
-                assert hash_file(where / 'test_results.npz') == report['results']
-                assert hash_file(where / 'readout.json') == report['readout']
-            test = report['test']
-            assert len(test['mae_by_seed']) == 3
-            metrics.append(dict(arm=arm, ds=ds, trainable=d['trainable'], valid=report['valid']['mae'],
-                test=test['mae'], reference=test['reference_mae'], v3_gain=test['v3_gain'], lo=test['ci'][0], hi=test['ci'][1],
-                net=test['net'], equal=test['equal_mae'], reference_equal=test['reference_equal_mae'],
+                assert hash_file(where/'test_results.npz')==report['results']
+                assert hash_file(where/'readout.json')==report['readout']
+            test=report['test']
+            assert len(test['mae_by_seed'])==3
+            metrics.append(dict(arm=arm,ds=ds,trainable=d['trainable'],valid=report['valid']['mae'],
+                test=test['mae'],reference=test['reference_mae'],v3_gain=test['v3_gain'],lo=test['ci'][0],hi=test['ci'][1],
+                net=test['net'],equal=test['equal_mae'],reference_equal=test['reference_equal_mae'],
                 mean_pair_error_corr=mean(test['rho'][i][j] for i in range(4) for j in range(i)) if test['rho'] else None,
-                **{f'slot_{i+1}': v for i, v in enumerate(test['columns_mae'][:4])},
-                **{f'seed_{s}': v for s, v in zip(SEEDS, test['mae_by_seed'])}))
-            correction.extend(readcsv(where / 'test_correction.csv'))
-            for seed, record in report['swaps'].items():
-                for mode, rec in record.items():
-                    for j, branch in enumerate(['T', 'TA', 'TV', 'TAV', 'static']):
-                        swaps.append(dict(arm=arm, ds=ds, seed=seed, mode=mode, branch=branch,
-                            delta_mae=rec['delta_mae'][j], mean_shift=rec['shift'][j], max_shift=rec['max_shift'][j]))
-    writecsv('comparisons.csv', metrics)
-    writecsv('gradients.csv', grads)
-    writecsv('text_curves.csv', curves)
-    writecsv('perturbations.csv', swaps)
-    writecsv('arm_correction.csv', correction)
+                **{f'slot_{i+1}':v for i,v in enumerate(test['columns_mae'][:4])},
+                **{f'seed_{s}':v for s,v in zip(SEEDS,test['mae_by_seed'])}))
+            correction.extend(readcsv(where/'test_correction.csv'))
+            for seed,record in report['swaps'].items():
+                for mode,rec in record.items():
+                    for j,branch in enumerate(['T','TA','TV','TAV','static']):
+                        swaps.append(dict(arm=arm,ds=ds,seed=seed,mode=mode,branch=branch,
+                            delta_mae=rec['delta_mae'][j],mean_shift=rec['shift'][j],max_shift=rec['max_shift'][j]))
+    writecsv('comparisons.csv',metrics)
+    writecsv('gradients.csv',grads)
+    writecsv('text_curves.csv',curves)
+    writecsv('perturbations.csv',swaps)
+    writecsv('arm_correction.csv',correction)
     # The batch interpreter provides NumPy. Keep the basic progress report usable without it.
-    if find_spec('numpy') is not None and (verify or not (ROOT / 'evidence.md').exists() or
-            any((ROOT / r['arm'] / r['ds'] / 'assess' / '0' / 'fit.json').stat().st_mtime_ns >
-                (ROOT / 'evidence.md').stat().st_mtime_ns for r in metrics)):
+    if find_spec('numpy') is not None and (verify or not (ROOT/'evidence.md').exists() or
+            any((ROOT/r['arm']/r['ds']/'assess'/'0'/'fit.json').stat().st_mtime_ns >
+                (ROOT/'evidence.md').stat().st_mtime_ns for r in metrics)):
         from . import evidence
         evidence.run()
-
-    complete_all = (completed == 160 and len(metrics) == 20 and not failures)
-    lines = [
-        '# CoMoR-OnePass Architecture Ablation Report (CMU-MOSI and CH-SIMS)',
-        '',
-        (
-            'This report documents the complete results of 160 training runs and 20 held-out control evaluations '
-            'comparing `CoMoR-OnePass` against ten structural and optimization baselines on **CMU-MOSI** '
-            'and **CH-SIMS**. For each control-dataset cell, five source-video-grouped cross-validation folds and '
-            'three deployment seeds (`1111`, `2222`, `3333`) were trained under the same fold assignments, random seeds, '
-            'and two-stage epoch horizons as `CoMoR-OnePass`. Out-of-fold calibration and static simplex weights were fitted '
-            'independently for every control using training-split predictions only, and test metrics are averaged '
-            'across the three deployment seeds.'
-        ),
-        '',
-    ]
-    nav = []
-    if (ROOT / 'findings.md').exists():
-        nav.append('See [findings.md](findings.md) for an executive synthesis')
-    if (ROOT / 'evidence.md').exists():
-        nav.append('[evidence.md](evidence.md) for modality-swap interventions, inter-branch error correlations, and pairwise contrasts among controls')
-    if nav:
-        lines += [' and '.join(nav) + '.', '']
-    if not complete_all:
-        lines += [f'Run progress ({now}): {completed}/160 fits completed, {len(metrics)}/20 control evaluations finished.', '']
+    lines=['# CoMoR OnePass V3 架构实验（MOSI 和 CH-SIMS）','',f'北京时间 {now} 更新。已完成训练 {completed}/160，完成测试的架构与数据集组合 {len(metrics)}/20。',
+        '','## 运行情况','',*table(['对照','说明',*map(DISPLAY.get,DATA)],[[a,ARMS[a],*[grid[a,d] for d in DATA]] for a in ARMS])]
+    if (ROOT/'evidence.md').exists():
+        lines+=['[文本依赖、音视频置换与成对架构对照](evidence.md)','']
+    if len(metrics)==20 and (ROOT/'findings.md').exists():
+        lines[4:4]=['[实验结论与适用范围](findings.md)','']
     if failures:
-        lines += ['Pending failure records to inspect: ' + ', '.join(failures), '']
-
-    lines += [
-        '## Control Configurations',
-        '',
-        'Across the tables below, `T`, `TA`, `TV`, and `TAV` denote the text-only, text-audio, text-video, and full text-audio-video coalition branches, and `K/V` refers to the attention key and value states of the clean text prefix.',
-        '',
-    ]
-    if complete_all:
-        lines += table(['Control', 'Architectural / Training Variant'], [[a, ARMS[a]] for a in ARMS])
-    else:
-        lines += table(['Control', 'Architectural / Training Variant', *map(DISPLAY.get, DATA)],
-                       [[a, ARMS[a], *[grid[a, d] for d in DATA]] for a in ARMS])
-
+        lines+=['待排查的任务为 '+', '.join(failures),'']
+    lines+=['每个格子需要 5 个按来源视频分组的训练折和 3 个部署种子，分母 8 不含原版 V3。每个实验复用原版相同折、初始化种子与两阶段时长。所有静态融合权重仅基于训练集折外预测，各对照独立拟合。结果按种子分别评分后取平均。','']
     if metrics:
-        lines += [
-            '## Retrained Controls and Static Fusion',
-            '',
-            'In the table below, `Delta` is defined as `Control Test MAE - CoMoR-OnePass Test MAE`, so positive values indicate lower error for `CoMoR-OnePass`. Confidence intervals are 95% paired percentile intervals over 5,000 resamples of test source videos. Controls on the same dataset share the same locked `CoMoR-OnePass` reference predictions.',
-            '',
-            *table(['Control', 'Dataset', 'Valid MAE', 'Test MAE', 'CoMoR-OnePass Test MAE', 'Delta', '95% CI'],
-                   [[r['arm'], DISPLAY[r['ds']], *[f"{r[k]:.5f}" for k in ['valid', 'test', 'reference', 'v3_gain']],
-                     f"[{r['lo']:+.5f}, {r['hi']:+.5f}]"] for r in metrics]),
-            '[Per-branch, equal-weight, and per-seed results](comparisons.csv) · [Polarity error-correction breakdown by control](arm_correction.csv)',
-            '',
-        ]
+        lines+=['## 重训与静态融合','',
+            '差值为对照 MAE 减去 V3 MAE，正值有利于 V3。区间为对来源视频进行 5,000 次配对重采样所得的 95% 区间。相同数据集的对照共享同一 V3 参考值。','',
+            *table(['对照','数据集','验证 MAE','测试 MAE','V3 测试 MAE','差值','95% 区间'],
+                [[r['arm'],DISPLAY[r['ds']],*[f"{r[k]:.5f}" for k in ['valid','test','reference','v3_gain']],
+                f"[{r['lo']:+.5f}, {r['hi']:+.5f}]"] for r in metrics]),
+            '[各分支、等权融合与种子结果](comparisons.csv) · [纠错结果](arm_correction.csv)','']
     if grads:
-        grouped = defaultdict(list)
+        grouped=defaultdict(list)
         for r in grads:
-            grouped[r['arm'], r['ds']].append(r)
-        gradrows = []
-        for (a, d), group in grouped.items():
-            cs = [x['cosine'] for x in group if x['cosine'] is not None]
-            gradrows.append([a, DISPLAY[d], len(group), sum(x['multi'] == 0 for x in group),
-                             f"{sum(v < 0 for v in cs)}/{len(cs)}" if cs else 'Undefined',
-                             f"{mean(cs):+.3f}" if cs else 'Undefined'])
-        lines += [
-            '## Text-Branch LoRA Gradient Alignment',
-            '',
-            'During deployment runs, we recorded text-LoRA parameter gradients on 16 fixed training clips (partitioned into 4 micro-batches) immediately prior to the optimizer step at epoch 1, at the stage-one text-freeze boundary, and at the final trainable epoch whenever text remained unfrozen. Gradient vectors were computed separately for the text loss and the multimodal endpoint + polarity supervision (excluding `SoftMin`); cosine similarity is undefined when the multimodal gradient norm on text LoRA parameters is identically zero. Per-epoch text validation trajectories were logged solely as diagnostics and were never used for checkpoint selection.',
-            '',
-            *table(['Control', 'Dataset', 'Observed batches', 'Zero multimodal-gradient batches', 'Negative / defined cosines', 'Mean cosine'], gradrows),
-            'Because the same four diagnostic batches are revisited across epochs and seeds, negative cosine counts indicate episodes of opposing update directions between text and multimodal losses during training, though these gradient snapshots alone do not determine test-set error.',
-            '',
-        ]
-        grad_links = '[Batch-level gradient logs](gradients.csv) · [Epoch-by-epoch text validation MAE](text_curves.csv)'
-        if swaps:
-            grad_links += ' · [Cross-video modality swaps and branch shifts](perturbations.csv)'
-        lines += [grad_links, '']
-    elif swaps:
-        lines += ['[Cross-video modality swaps and branch shifts](perturbations.csv)', '']
-
-    if (ROOT / 'selected_subsets.csv').exists():
-        subs = readcsv(ROOT / 'selected_subsets.csv')
-        vals = {(r['dataset'], r['subset']): float(r['mae']) for r in subs if r['split'] == 'test' and r['group'] == 'all'}
-        assert len(subs) == 120 and len(vals) == 30
-        names = list(dict.fromkeys(r['subset'] for r in subs))
+            grouped[r['arm'],r['ds']].append(r)
+        gradrows=[]
+        for (a,d),group in grouped.items():
+            cs=[x['cosine'] for x in group if x['cosine'] is not None]
+            gradrows.append([a,DISPLAY[d],len(group),sum(x['multi']==0 for x in group),
+                             f"{sum(v<0 for v in cs)}/{len(cs)}" if cs else '无定义',
+                             f"{mean(cs):+.3f}" if cs else '无定义'])
+        lines+=['## 梯度和文本分支','',
+                '记录部署训练中第 1 轮、文本冻结边界及可训练的末轮更新前，固定 16 个训练样本分成 4 批的文本 LoRA 梯度。分别使用文本及多模态的端点损失和极性监督，未包含 softmin。多模态梯度为零时余弦无定义。文本验证曲线仅用于观测，不参与选模。','',
+                *table(['对照','数据集','观测批次数','多模态梯度为零','负余弦次数 / 有效次数','平均余弦'],gradrows),
+                '同一批样本在不同训练轮和种子上重复测量。负余弦说明两种损失在这次观测中更新方向有冲突。这些观测无法单独确定阻断梯度对测试误差的影响。','',
+                '[梯度](gradients.csv) · [逐轮文本 MAE](text_curves.csv)','']
+    if swaps:
+        lines+=['[输入置换与分支可见性](perturbations.csv)沿用原 V3 跨视频配对，每一项使用相同批次的正常预测作为参照。','']
+    if (ROOT/'selected_subsets.csv').exists():
+        subs=readcsv(ROOT/'selected_subsets.csv')
+        vals={(r['dataset'],r['subset']):float(r['mae']) for r in subs if r['split']=='test' and r['group']=='all'}
+        assert len(subs)==120 and len(vals)==30
+        names=list(dict.fromkeys(r['subset'] for r in subs))
         for ds in DATA:
-            v = get(BASE.parent / 'test_eval' / 'reports' / (ds + '.json'))['v3']['methods']['Static_Simplex']['native_mae']
-            assert abs(vals[ds, names[-1]] - v) < 1e-7
-        lines += [
-            '## Fixed-Checkpoint Output Subsets (15 Combinations)',
-            '',
-            'Holding the trained `CoMoR-OnePass` checkpoints, temperature parameters, and branch score calibrations fixed, we refitted static convex weights on training out-of-fold predictions for all 15 non-empty subsets of `{T, TA, TV, TAV}`, collapsing duplicate fallback branches whenever a clip lacked audio or video sensors. Values show full test-set MAE (lower is better). Note that this experiment evaluates post-training readout selection rather than retraining with fewer branches.',
-            '',
-            *table(['Retained branches', *map(DISPLAY.get, DATA)], [[s, *[f"{vals[d, s]:.5f}" for d in DATA]] for s in names]),
-            '[All splits and paired bootstrap intervals](selected_subsets.csv) · [Fitted OOF simplex weights](baseline/)',
-            '',
-        ]
-        corr = readcsv(ROOT / 'selected_correction.csv')
-        assert len(corr) == 12
-        lines += [
-            '## Sentiment Polarity Error Correction',
-            '',
-            'Following standard benchmark conventions, binary polarity on CMU-MOSI excludes neutral (`label == 0`) clips (`Non0`), whereas CH-SIMS includes all test clips with positive scores mapped to the positive class. The correction rate uses the number of `T`-head polarity errors as its denominator; the damage rate uses the number of correct `T`-head predictions; and net gain is expressed in percentage points (`pp`) across all evaluated clips in the stratum. The `Opposed` stratum on CH-SIMS comprises clips where the human unimodal text annotation and at least one unimodal audio or video annotation have strictly opposite signs (excluding zeros in that pair).',
-            '',
-            *table(['Dataset', 'Stratum', 'Clips', 'Correction rate', 'Damage rate', 'Net gain (pp)', '95% CI (pp)'],
-                   [[DISPLAY[r['dataset']], 'All' if r['stratum'] == 'all' else 'Opposed', r['n'],
-                     f"{float(r['correction']):.2%}", f"{float(r['damage']):.2%}",
-                     f"{float(r['net']) * 100:+.2f}", f"[{float(r['lo']) * 100:+.2f}, {float(r['hi']) * 100:+.2f}]"]
-                    for r in corr if r['split'] == 'test' and r['stratum'] in ('all', 'T_any_opposed')]),
-            '[Per-seed correction and damage counts](selected_correction.csv)',
-            '',
-        ]
-    perf = ROOT / 'selected_efficiency_summary.csv'
+            v=get(BASE.parent/'test_eval'/'reports'/(ds+'.json'))['v3']['methods']['Static_Simplex']['native_mae']
+            assert abs(vals[ds,names[-1]]-v)<1e-7
+        lines+=['## 固定 V3 检查点的 15 种输出组合','',
+            '保留原来的温度和分数校准，逐个组合在训练集 OOF 上重新拟合静态权重，按实际传感器可用性合并重复的回退分支。表中是完整测试集的 MAE，越低越好。该实验只衡量输出取舍，无法单独判断训练时删除分支的影响。','',
+            *table(['分支',*map(DISPLAY.get,DATA)],[[s,*[f"{vals[d,s]:.5f}" for d in DATA]] for s in names]),
+            '[所有拆分及配对区间](selected_subsets.csv) · [各数据集权重](baseline/)','']
+        corr=readcsv(ROOT/'selected_correction.csv')
+        assert len(corr)==12
+        lines+=['## 情感极性纠错','',
+            '英文排除真值为零的样本，中文用全部样本，正值为正类。纠错率以文本预测错误数为分母，误改率以文本预测正确数为分母。净收益以全体纳入样本为分母，单位为百分点。对立子集指文本与至少一项音视频标注异号，不含该对模态中的零值。','',
+            *table(['数据集','范围','样本数','纠错率','误改率','净收益','95% 区间'],
+              [[DISPLAY[r['dataset']],'全部' if r['stratum']=='all' else '对立',r['n'],f"{float(r['correction']):.2%}",f"{float(r['damage']):.2%}",
+                f"{float(r['net'])*100:+.2f}",f"[{float(r['lo'])*100:+.2f}, {float(r['hi'])*100:+.2f}]"]
+               for r in corr if r['split']=='test' and r['stratum'] in ('all','T_any_opposed')]),
+            '[三种子纠错和误改计数](selected_correction.csv)','']
+    perf=ROOT/'selected_efficiency_summary.csv'
     if perf.exists():
-        rows = readcsv(perf)
-        assert len(rows) == 15 and len(readcsv(ROOT / 'selected_efficiency.csv')) == 90
-        lines += [
-            '## Inference Efficiency',
-            '',
-            'Latency benchmarks were run on a single RTX 3090 using deployment seed `1111` with pre-loaded GPU tensors, covering temporal modality encoders and all active readout heads while excluding tokenization, host-to-device transfer, and final scalar mixing. On each dataset, complete-modality validation clips were sorted by token length and sampled near the 25th, 50th, and 75th percentiles. Each execution strategy ran 3 warm-up passes followed by 10 randomly interleaved timed iterations; table entries report medians across the 6 dataset-quantile batches (peak memory and max score deviation report maxima). `Speedup vs. OnePass` is the median per-batch ratio `Method Latency / OnePass Latency`, so values above `1.000` indicate that `OnePass` is faster. FLOPs count executed dense GEMMs and convolutions (`2` FLOPs per multiply-add).',
-            '',
-            *table(['Batch', 'Execution path', 'Latency (ms)', 'Clips/s', 'Speedup vs. OnePass', 'Peak memory (MiB)', 'TFLOPs', 'Max score delta'],
-                   [[r['batch'], r['method'], *[f"{float(r[k]):.3f}" for k in ['median_ms', 'median_clips_per_sec', 'speedup_of_onepass', 'max_peak_MiB', 'median_TFLOPs', 'max_score_delta']]] for r in rows]),
-            '[Per-dataset timing breakdown](selected_efficiency.csv) · [Raw repeated benchmark observations](efficiency/)',
-            '',
-        ]
-    if (ROOT / 'selected_fidelity.csv').exists():
-        frows = readcsv(ROOT / 'selected_fidelity.csv')
-        assert len(frows) == 10
-        lines += [
-            '### Numerical Consistency Across Execution Paths',
-            '',
-            'Using identical seed-`1111` weights at batch size `8` across all complete-modality validation clips, we compared unpacked or alternative execution schedules against `OnePass` (`SingleTAV` is compared against the `OnePass` `TAV` head; `Sequential`, `Batch4`, and `SharedKV` are compared against four-branch fused `OnePass`). Small deviations arise from bf16 reduction order across differing tensor shapes, all reported in native dataset units.',
-            '',
-            *table(['Dataset', 'Execution path', 'Clips', 'MAE delta', 'Mean abs. score shift', 'Max abs. score shift', 'Polarity flip rate'],
-                   [[DISPLAY[r['dataset']], r['method'], r['n'], f"{float(r['delta_mae']):+.6f}", f"{float(r['mean_abs_shift']):.5f}",
-                     f"{float(r['max_abs_shift']):.5f}", f"{float(r['polarity_flip']):.2%}"] for r in frows if r['method'] != 'OnePass']),
-            '[Full validation numerical comparison](selected_fidelity.csv)',
-            '',
-        ]
-    lines += [
-        '## Scope and Attribution Limits',
-        '',
-        'Within the `B` series, `B1`–`B3` supervise only full-input (`TAV`) predictions without a dedicated clean-text loss (`B1` duplicates its single output across the four storage slots; `B2` attaches four separate heads to one shared hidden vector; `B3` and `B4` allocate mutually masked queries over a shared `TAV` text-replay span, with `B4` keeping `T` as a clean text head). Because parameter count, query layout, and auxiliary supervision co-vary across `B1`–`B4`, `C3` serves as the cleanest single-factor test of cross-modal attention isolation, whereas `C1` simultaneously alters RoPE position indexing. In the `D` series, `D1` and `D2` maintain text supervision at the terminal minimum learning rate once the original stage-one text decay schedule finishes.',
-        '',
-        'All ten controls were specified after baseline `CoMoR-OnePass` test scores had been sealed, though no test-split information entered model training, epoch selection, or readout fitting. Bootstrap intervals condition on the three trained deployment seeds and observed test videos without multiplicity adjustment, and native error magnitudes reflect different label ranges on CMU-MOSI (`[-3, 3]`) and CH-SIMS (`[-1, 1]`).',
-        '',
-    ]
-    state = dict(updated=now, fits=completed, assessments=len(metrics), failures=failures, benchmark=perf.exists(),
-                 checked=verify, complete=completed == 160 and len(metrics) == 20 and not failures and perf.exists() and (ROOT / 'selected_correction.csv').exists())
-    atomic('report.md', '\n'.join(lines))
-    atomic('status.json', json.dumps(state, indent=2) + '\n')
-    print(state, flush=True)
+        rows=readcsv(perf)
+        assert len(rows)==15 and len(readcsv(ROOT/'selected_efficiency.csv'))==90
+        lines+=['## 计算效率','',
+            '同一 GPU 和相同部署种子 1111。输入已在 GPU，含模态编码及所有对应输出头，不含分词、数据搬运和静态融合。每个数据集选完整验证样本按文本长度排序后的 25%、50%、75% 附近各一批。每条路径预热 3 次，随后随机交错计时 10 次。表格用 6 个批次的中位数。倍率是各批次方法延迟除以 OnePass 延迟的中位数，大于 1 表示 OnePass 更快。FLOPs 计入实际执行的稠密矩阵乘法和卷积，每乘加 2 次浮点操作。','',
+            *table(['Batch','方法','延迟 ms','样本/秒','倍率','峰值 MiB','TFLOPs','最大分数差'],
+                [[r['batch'],r['method'],*[f"{float(r[k]):.3f}" for k in ['median_ms','median_clips_per_sec','speedup_of_onepass','max_peak_MiB','median_TFLOPs','max_score_delta']]] for r in rows]),
+            '[分数据集计时](selected_efficiency.csv) · [原始重复观测](efficiency/)','']
+    if (ROOT/'selected_fidelity.csv').exists():
+        frows=readcsv(ROOT/'selected_fidelity.csv')
+        assert len(frows)==10
+        lines+=['### 推理路径的数值复核','',
+                '使用完整模态验证样本，种子 1111，Batch 8。同一份权重按对应路径分别计算结果。SingleTAV 与 OnePass 的 TAV 分支比较，其余与 OnePass 四分支融合比较。列出的误差和分数偏移均为各数据集原生量纲。低精度计算下改变序列形状会带来数值差异。','',
+                *table(['数据集','方法','样本','MAE 差值','平均绝对分数差','最大绝对分数差','极性翻转率'],
+                    [[DISPLAY[r['dataset']],r['method'],r['n'],f"{float(r['delta_mae']):+.6f}",f"{float(r['mean_abs_shift']):.5f}",
+                    f"{float(r['max_abs_shift']):.5f}",f"{float(r['polarity_flip']):.2%}"] for r in frows if r['method']!='OnePass']),
+                '[全验证集数值复核](selected_fidelity.csv)','']
+    lines+=['## 解读限制','',
+        'B1 至 B3 的输出列是全模态预测头，B4 的第一列是文本头。B1 单头在存储时复制四列，B2 共享一个隐藏状态。B3 和 B4 共享 TAV 重放区，各自的查询互相不可见。B1 至 B3 不设置单独的纯文本监督。参数与目标存在差异，分支可见性的最直接对照是 C3。C1 同时改变位置编号。D1、D2 在原始文本学习率计划结束后保持最低学习率，持续文本监督。','',
+        '原始测试结果在制定本次方案前已知，所有额外对照属于事后分析。未根据测试结果选取融合权重或训练时长。区间以现有训练种子与测试样本为条件，未作多重比较校正。英文与中文原生量纲不同。','']
+    state=dict(updated=now,fits=completed,assessments=len(metrics),failures=failures,benchmark=perf.exists(),
+               checked=verify,complete=completed==160 and len(metrics)==20 and not failures and perf.exists() and (ROOT/'selected_correction.csv').exists())
+    atomic('report.md','\n'.join(lines))
+    atomic('status.json',json.dumps(state,indent=2)+'\n')
+    print(state,flush=True)
     return state
 
 
-if __name__ == '__main__':
-    with (ROOT / 'locks' / 'report.lock').open('a+') as f:
-        fcntl.lockf(f, fcntl.LOCK_EX)
-        state = run('--verify' in sys.argv)
+if __name__=='__main__':
+    with (ROOT/'locks'/'report.lock').open('a+') as f:
+        fcntl.lockf(f,fcntl.LOCK_EX)
+        state=run('--verify' in sys.argv)
         if state['complete']:
             # No active selected tasks remain.
-            (ROOT / 'pause').touch()
-            if not (ROOT / 'verified.json').exists():
+            (ROOT/'pause').touch()
+            if not (ROOT/'verified.json').exists():
                 if not state['checked']:
-                    state = run(True)
+                    state=run(True)
                 assert state['complete'] and state['checked']
-                atomic('verified.json', json.dumps(state, indent=2) + '\n')
+                atomic('verified.json',json.dumps(state,indent=2)+'\n')
         if '--final' in sys.argv and not state['complete']:
             raise SystemExit(1)

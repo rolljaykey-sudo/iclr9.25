@@ -1,4 +1,5 @@
 """Split-selective Stage 3 input preparation, grouped roles and compact tokenization."""
+import onepass_paths as paths
 from contextlib import contextmanager
 import fcntl
 import math
@@ -132,7 +133,7 @@ def prepare(root, ds, split, *, unlock_test=False):
         with tempfile.TemporaryDirectory(dir=dest.parent) as td:
             staging = Path(td) / "bundle"
             staging.mkdir()
-            prior = PROJECT / "outputs_stage2" / STAGE2_LOCK / ds / "prepare"
+            prior = paths.OUTPUT / "outputs_stage2" / STAGE2_LOCK / ds / "prepare"
             if ds in ("mosei", "simsv2") and split in ("train", "valid") and prior.is_dir():
                 meta = read_json(prior / "manifest.json")
                 if (meta["schema"] != CACHE_SCHEMA or meta["raw_path"] != str(raw) or

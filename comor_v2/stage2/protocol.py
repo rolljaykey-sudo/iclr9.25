@@ -1,4 +1,5 @@
 """Immutable experimental inputs and Stage 2 output namespace."""
+import onepass_paths as paths
 import importlib.metadata
 import json
 import os
@@ -9,7 +10,7 @@ from pathlib import Path
 from ..data import DATA_ROOT
 from ..runtime import DEFAULT_BACKBONE, PROJECT, base_identity, file_hash, fingerprint
 
-ROOT = PROJECT / "outputs_stage2"
+ROOT = paths.OUTPUT / "outputs_stage2"
 BACKBONE = DEFAULT_BACKBONE
 ARCHIVE_A = "1665aab924ec484d3c3d518e317f44ca0226b70713b4bd362ca9da25c633d0a5"
 ARCHIVE_B = "9481f00a89def6948f6fcdceb92e2f067d9fd9cc26dc731207da2b89a561836a"
@@ -81,7 +82,7 @@ def source_hashes():
     package = PROJECT / "comor_v2"
     scripts = PROJECT / "scripts"
     files = [*package.glob("*.py"), *(package / "stage2").rglob("*.py"),
-             *scripts.glob("*_s2.py"), scripts / "job_s2_worker.slurm"]
+             *scripts.glob("*_s2.py")]
     return {str(p.relative_to(PROJECT)): file_hash(p) for p in sorted(files)}
 
 

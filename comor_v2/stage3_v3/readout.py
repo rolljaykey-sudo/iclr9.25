@@ -305,7 +305,9 @@ def fit_readout(table, ds):
         coef = _risk_fit(x[:, cols], scores, z, rows.feasible, LAMBDAS[i])
         routers[name] = dict(coefficients=coef.tolist(), ridge_lambda=LAMBDAS[i], alpha=ALPHAS[j])
         if name == "R_CU":
-            cu_weights = _mix(held_static, held_cu_risk[:, i], ALPHAS[j])
+            # OnePass deploys the static simplex. Keep the CV choice in cv.
+            routers[name]["alpha"] = 0.0
+            cu_weights = held_static
     stratum_mean = _uniform_strata()
     for c in np.unique(rows.code):
         stratum_mean[c] = cu_weights[rows.code == c].mean(axis=0)

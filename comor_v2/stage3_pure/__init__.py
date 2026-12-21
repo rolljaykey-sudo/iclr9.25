@@ -1,4 +1,5 @@
 """CoMoR-OnePass pure experiments on grouped training rows and official validation."""
+import onepass_paths as paths
 from contextlib import contextmanager
 import fcntl
 from pathlib import Path
@@ -12,8 +13,8 @@ from ..oof_probe import grouped_folds
 from ..stage2.data import Prepared
 from ..stage3 import protocol
 
-ROOT = protocol.PROJECT / "outputs_stage3_pure"
-MID = protocol.PROJECT / "outputs_stage3_mid" / "qwen25_7b_split4_mid14"
+ROOT = paths.OUTPUT / "outputs_stage3_pure"
+MID = paths.OUTPUT / "outputs_stage3_mid" / "qwen25_7b_split4_mid14"
 STAGE3A = protocol.OUTPUT / "cbf669060c7cab0592e35ce60f49b9dcd8690181c1e8fdcc1f451882b33a09b8"
 DATASETS = ("mosi", "mosei", "sims", "simsv2")
 
@@ -26,10 +27,7 @@ def check_source(ds, split):
 def prepared(ds, split, view):
     """Open an existing split directly. Legacy cache builders acquire writable locks."""
     check_source(ds, split)
-    if ds in ("mosi", "sims"):
-        directory = STAGE3A / ds / "prepare" / split
-    else:
-        directory = protocol.STAGE2_ROOT / ds / "prepare"
+    directory = STAGE3A / ds / "prepare" / split
     manifest = protocol.read_json(directory / "manifest.json")
     if manifest.get("registered_sha256", manifest.get("raw_sha256")) != protocol.DATASETS[ds]["sha256"]:
         raise ValueError(f"Unregistered prepared corpus for {ds}")
@@ -84,7 +82,7 @@ def pooled_epoch(curves, sizes):
 
 @contextmanager
 def claim(path, *, blocking=False):
-    """Kernel releases the GPFS lock on exit, including worker preemption."""
+    """Kernel releases the filesystem lock on exit, including worker preemption."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as lock:
         try:

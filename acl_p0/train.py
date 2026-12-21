@@ -1,4 +1,5 @@
 """Each job runs one independent single-GPU fit at a time."""
+import onepass_paths as paths
 from itertools import islice
 from time import monotonic
 import math
@@ -13,7 +14,7 @@ def source(ds,arm,split):
     view='T' if arm=='text' else 'G'
     if split=='test':
         # Read the same immutable released features as the original V3 evaluation.
-        return dat._ReleasedPart(plan.PROJ/'outputs_stage3_mid/prepared_4ds'/ds/'prepare/test','test',view)
+        return dat._ReleasedPart(paths.OUTPUT/'outputs_stage3_mid/prepared_4ds'/ds/'prepare/test','test',view)
     return prepared(ds,split,view)
 
 

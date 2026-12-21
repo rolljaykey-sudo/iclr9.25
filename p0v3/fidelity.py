@@ -72,9 +72,9 @@ if __name__=='__main__':
     dev=tr._device()
     assert torch.cuda.device_count()==1
     report=[]
-    for ds in ('mosi', 'sims'):
+    for ds in DATA:
         print(ds,torch.cuda.get_device_name(dev),flush=True)
         report+=evaluate(ds,dev)
         gc.collect()
         torch.cuda.empty_cache()
-    sc.putcsv(ROOT/'selected_fidelity.csv',report)
+    sc.putcsv(ROOT/'fidelity.csv',report)

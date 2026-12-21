@@ -1,4 +1,5 @@
 """Fixed study matrix and static dependency graph. No model imports."""
+import onepass_paths as paths
 from pathlib import Path
 import hashlib,json,os,time
 from tempfile import NamedTemporaryFile
@@ -7,8 +8,8 @@ import fcntl
 
 HERE=Path(__file__).resolve().parent
 PROJ=HERE.parent
-ROOT=PROJ/'outputs_acl_p0'
-V3=PROJ/'outputs_stage3_v3'/'onepass_v3'
+ROOT=paths.OUTPUT/'outputs_acl_p0'
+V3=paths.OUTPUT/'outputs_stage3_v3'/'onepass_v3'
 SEEDS=(1111,2222,3333)
 SMALL=('mosi','sims')
 CELLS=[('llama',arm,d) for d in SMALL for arm in ('v3','text','single','pair')]
@@ -29,6 +30,7 @@ def save(p,data):
 
 @contextmanager
 def lock(name):
+    (ROOT/'locks').mkdir(parents=True,exist_ok=True)
     with (ROOT/'locks'/name).open('a') as f:
         try:
             fcntl.lockf(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -91,13 +93,13 @@ def protocol():
     files.extend([PROJ/'p0v3/ensemble.py',PROJ/'p0v3/controls.py',V3/'protocol.json'])
     models={}
     for rel in ['Meta/Llama-2-7b-hf','Qwen/Qwen2.5-7B']:
-        folder=PROJ.parent/'models'/rel
+        folder=paths.MODELS/rel
         idx=folder/'model.safetensors.index.json'
         models[rel]=dict(config=digest(folder/'config.json'),tokenizer=digest(folder/'tokenizer.json'),
             index=digest(idx),shards={f:[(folder/f).stat().st_size,(folder/f).stat().st_mtime_ns]
             for f in set(read(idx)['weight_map'].values())})
     return dict(backbones=models,cells=[list(k) for k in CELLS],seeds=list(SEEDS),
-                code={str(p.relative_to(PROJ)):digest(p) for p in files},
+                code={str(p.relative_to(paths.OUTPUT if p==V3/"protocol.json" else PROJ)):digest(p) for p in files},
                 training=len(TASKS)-len(CELLS),assessments=len(CELLS))
 
 def validate():

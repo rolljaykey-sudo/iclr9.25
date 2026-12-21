@@ -143,7 +143,7 @@ def _high_memory_worker():
 
 @contextmanager
 def claim(root, key):
-    """Cluster-wide atomic GPFS task ownership via O_CREAT|O_EXCL."""
+    """Cluster-wide atomic filesystem task ownership via O_CREAT|O_EXCL."""
     directory = _under(root, root / "claims")
     directory.mkdir(exist_ok=True)
     stem = key.replace("/", "--")
@@ -156,7 +156,7 @@ def claim(root, key):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(dict(key=key, pid=os.getpid(), host=socket.gethostname(),
-                           job=os.getenv("SLURM_JOB_ID")), stream)
+                           job=os.environ.get('SLURM_JOB_ID', 'local')), stream)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
