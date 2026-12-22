@@ -27695,6 +27695,7 @@
      "median": 0.022248027293984896,
      "n": 452,
      "pairs": 1356,
+     "restored_changes": 23,
      "sources": 27
     },
     "within_source": {
@@ -27705,6 +27706,7 @@
      "median": 0.01998223471893593,
      "n": 452,
      "pairs": 1356,
+     "restored_changes": 16,
      "sources": 25
     }
    },
@@ -27717,6 +27719,7 @@
      "median": 0.0,
      "n": 452,
      "pairs": 1356,
+     "restored_changes": 0,
      "sources": 0
     },
     "within_source": {
@@ -27727,6 +27730,7 @@
      "median": 0.0,
      "n": 452,
      "pairs": 1356,
+     "restored_changes": 0,
      "sources": 0
     }
    }
@@ -27743,6 +27747,24 @@
     "hi": 0.02256082094829006,
     "lo": -0.0173522405389294,
     "mean": 0.001300642041252283
+   }
+  },
+  "deletion": {
+   "mosi": {
+    "max_mixed_residual": 8.881784197001252e-16,
+    "max_score_residual": 8.881784197001252e-16,
+    "max_surviving_shift": 0.0,
+    "mean_abs_mixed": 0.15566757591068003,
+    "ta_full": 0.0,
+    "ta_without_vision": 1.0
+   },
+   "sims": {
+    "max_mixed_residual": 0.0,
+    "max_score_residual": 0.0,
+    "max_surviving_shift": 0.0,
+    "mean_abs_mixed": 0.10601468282993984,
+    "ta_full": 0.0,
+    "ta_without_vision": 0.5
    }
   },
   "dual_path": {
@@ -27839,6 +27861,20 @@
      "median": 2.6785764659917115,
      "min": 1.655975823398458
     }
+   }
+  },
+  "sign_effects": {
+   "mosi_standardized": {
+    "groups": 31,
+    "hi": 0.018938911268128737,
+    "lo": 0.0006770617850720016,
+    "mean": 0.009543685541214016
+   },
+   "sims_within_opp_minus_same": {
+    "groups": 54,
+    "hi": 0.16642009916451136,
+    "lo": 0.06963100058236604,
+    "mean": 0.11773543806670156
    }
   },
   "sims_within": {

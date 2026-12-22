@@ -18,6 +18,7 @@ Opening only the two cross-bank edges (`Audio bank -> TV cues` and `Vision bank 
 | Modality label alignment $G$ | 0.01885 | 0.01875 |
 | Max. excluded-branch shift (cross-source audio swap) | 1.09206 | **0** |
 | Nominal $p_{TV}$ sign flips under audio swap | 51 / 1,356 | **0 / 1,356** |
+| Fused polarity changes when restoring clean $p_{TV}$ (cross / within) | 23 / 16 of 1,356 | **0 / 0** |
 | 4-corner interaction residual $R_I$ | 0.43715 | **$2.64 \times 10^{-16}$** |
 
 ### 2. Matched Predictive Utility Across Four Benchmarks & Two Backbones (Table 2B)
@@ -36,7 +37,7 @@ Seed-averaged test MAE (3 deployment seeds: `1111`, `2222`, `3333`; lower is bet
 ### 3. Single-Pass Efficiency & 4-Corner Interventions (Tables 3 & 4)
 
 - **Latency (RTX 3090, 24 configurations across 4 datasets × 2 token buckets × batch sizes 1/4/8)**: `OnePass` (4 views, `1.00×`) stays near single-head `B1` (`0.93×`, range `0.86–0.97×`) while outperforming `Batch4` (`1.23×`, range `1.14–2.49×`) and `SharedKV` (`2.68×`, range `1.66–3.01×`).
-- **Paired AV interventions (common multi-clip recipients)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`).
+- **Paired AV interventions & clean-head deletion reconstruction (Table 4)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`; sign-standardized across same/opposite/neutral target-pair strata `+0.00954 [0.00068, 0.01894]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`; within-source opposite-minus-same sign gap `+0.11774 [0.06963, 0.16642]`). Under availability deletion, every surviving path retains its exact clean score (`0` max shift), so applying each availability pattern's weights to OnePass's single-pass clean scores reproduces all deletion predictions and interactions (`0.15567` MOSI, `0.10601` CH-SIMS) to numerical precision; on MOSI, removing vision switches $w_{TA}$ from `0` to `1`.
 
 ## Quick CPU Verification (~15 seconds)
 

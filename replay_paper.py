@@ -327,7 +327,71 @@ def audit():
                 path += 1
     assert row==11 and path==18
 
+def polarity_contrast(d,ids,losses,signs):
+    """Resample recipient videos jointly across policies, retaining all seeds."""
+    groups,g=np.unique(source(ids),return_inverse=True)
+    weights=np.vstack([np.ones(len(groups)),multiplicities(len(groups))])
+    def cell(c,k):
+        ix=np.nonzero(signs[c]==k)
+        group=g[ix[1]]
+        count=weights@np.bincount(group,minlength=len(groups))
+        total=weights@np.bincount(group,weights=losses[c][ix],minlength=len(groups))
+        assert np.all(count>0)
+        return count,total/count
+    if d=='mosi':
+        key='mosi_standardized'
+        expected='+0.00954 [0.00068, 0.01894]'
+        counts=[]
+        gaps=[]
+        for k in (-1,0,1):
+            nc,c=cell(CROSS,k)
+            nw,w=cell(WITHIN,k)
+            counts.append(nc+nw)
+            gaps.append(c-w)
+        values=np.average(gaps,axis=0,weights=counts)
+    else:
+        key='sims_within_opp_minus_same'
+        expected='+0.11774 [0.06963, 0.16642]'
+        values=cell(WITHIN,-1)[1]-cell(WITHIN,1)[1]
+    lo,hi=np.quantile(values[1:],[.025,.975])
+    answer=dict(mean=values[0],lo=lo,hi=hi,groups=len(groups))
+    ref=REF['track_y']['sign_effects'][key]
+    for name,value in answer.items(): close(value,ref[name])
+    assert interval(answer).replace('$','')==expected
+    print(key,expected)
+    return key,answer
+
+def reconstruct(d,blocks,p):
+    """Use the four clean scores with each fallback, including inactive weights."""
+    w=np.stack([b['weights'] for b in blocks])
+    assert np.all(w==w[:1])
+    heads=p['clean'][:,:,:4]
+    shifts=[]
+    for i,key in enumerate(('clean','A','V','AV')):
+        for j,inputs in enumerate(('T','TA','TV','TAV')):
+            if set(inputs).isdisjoint(key):
+                shifts.append(abs(p[key][:,:,j]-heads[:,:,j]).max())
+            else:
+                assert (w[:,i,j]==0).all()
+    actual=np.stack([p[k][:,:,4] for k in ('clean','A','V','AV')],axis=1)
+    pred=np.sum(w[:,:,None,:]*heads[:,None,:,:],axis=-1)
+    def mixed(x):
+        return x[:,0]-x[:,1]-x[:,2]+x[:,3]
+    result=dict(max_surviving_shift=max(shifts),max_score_residual=abs(pred-actual).max(),
+                max_mixed_residual=abs(mixed(pred)-mixed(actual)).max(),
+                mean_abs_mixed=abs(mixed(pred)).mean(),ta_full=w[0,0,1],ta_without_vision=w[0,2,1])
+    assert max(shifts)==0
+    assert result['max_score_residual']<1e-12 and result['max_mixed_residual']<1e-12
+    assert round(result['mean_abs_mixed'],5)==dict(mosi=.15567,sims=.10601)[d]
+    if d=='mosi': assert w[0,0,1]==0 and w[0,2,1]==1
+    ref=REF['track_y']['deletion'][d]
+    assert result.keys()==ref.keys()
+    for k,value in result.items(): close(value,ref[k],0 if k!='mean_abs_mixed' else 1e-12)
+    print(DS[d],'deletion reconstructed',result)
+    return result
+
 def interventions():
+    checks=dict(deletion={},sign_effects={},restored_changes={})
     table = 'tab_interventions_main'
     with (ART/'interventions.csv').open() as f:
         refs = {(r['model'],r['dataset'],r['condition'],r['mode']):r for r in csv.DictReader(f)}
@@ -341,6 +405,7 @@ def interventions():
         overlap = set(all_ids[primary[0]['donor'][keep]]) & set(ids)
         assert (len(overlap),len(ids)-len(overlap))==((685,0),(447,5))[col]
         movement[d],av[d],losses,interaction = {},{},{},{}
+        signs={}
         for model in (['OnePass','C3'] if d=='sims' else ['OnePass']):
             for i,c in enumerate((CROSS,WITHIN,ZERO,DELETE)):
                 if model=='C3' and c==DELETE: continue
@@ -377,6 +442,12 @@ def interventions():
                     close(magnitude,float(r['mean_abs_I_F'] or r['mean_abs_removal_mixed']))
                 if model=='OnePass':
                     av[d][c],losses[c],interaction[c] = q,err,magnitude
+                    if c in (CROSS,WITHIN):
+                        # Cross-source donors can be singletons outside the recipient cohort.
+                        targets=np.stack([b['y'][b['donor'][b['paired']]] for b in blocks])
+                        signs[c]=np.sign(targets*y)
+                    if c==DELETE:
+                        checks['deletion'][d]=reconstruct(d,blocks,p)
                     movement[d][c] = float(abs(p['AV'][:,:,4]-f[:,:,4]).mean())
                     check(table,i+2,1+3*col,[f'{magnitude:.5f}',sci(res) if c!=DELETE else '--',interval(q)])
                     if c==WITHIN:
@@ -389,6 +460,17 @@ def interventions():
                     count = len(j),len(set(j)),len(set(source(ids[j])))
                     assert count==((0,0,0) if model=='OnePass' else [(51,43,27),(43,37,25)][i])
                     flip_ref = REF['track_y']['audio_to_TV'][model][c]
+                    assert (w[:,1]==0).all() and (w[:,2]>0).all()
+                    # Hold the clean TV term fixed and change only the joint term.
+                    swapped=p['A'][:,:,4]
+                    restored=f[:,:,4]+w[:,3,None]*(p['A'][:,:,3]-f[:,:,3])
+                    close(restored,swapped+w[:,2,None]*(t-x))
+                    if model=='OnePass': close(restored,swapped)
+                    changes=int(np.count_nonzero(restored*swapped<0))
+                    assert changes==flip_ref['restored_changes']==(
+                        {CROSS:23,WITHIN:16}[c] if model=='C3' else 0)
+                    checks['restored_changes'].setdefault(model,{})[c]=changes
+                    print(model,c,'TV restoration fused sign changes',changes,'/',t.size)
                     close([abs(x-t).mean(),np.median(abs(x-t)),abs(x-t).max()],
                           [flip_ref[k] for k in ('mean','median','max')])
                     if c==CROSS:
@@ -401,9 +483,12 @@ def interventions():
                         vals = [f'{mae:.5f}',f'{g:.5f}',sci(abs(x-t).max()),f'{len(j)}/{t.size:,}',sci(res)]
                         for row,val in enumerate(vals,1): check('tab_leakage_hook',row,offset,[val])
         assert round(interaction[DELETE]/interaction[CROSS],1)==(9.,2.5)[col]
+        key,answer=polarity_contrast(d,ids,losses,signs)
+        checks['sign_effects'][key]=answer
         contrast = ci(ids,losses[CROSS]-losses[WITHIN],REF['track_y']['cross_minus_within'][d])
         check(table,6,3+3*col,[interval(contrast)])
         print(DS[d],'cross minus within',interval(contrast).replace('$',''))
+    return checks
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -421,11 +506,11 @@ def main():
     profiles()
     print('Tables 3 and 10 passed. 24 measured latency configurations.')
     audit()
-    interventions()
+    checks=interventions()
     assert len(streams)==8
     print('Tables 1, 4 and 9 passed. 10 isolation audits, 6 dual paths, 32 single-stream intervals.')
     OUT.mkdir(exist_ok=True)
-    report = dict(checked_cells=results,streams=streams,movement=movement,paired=av)
+    report = dict(checked_cells=results,streams=streams,movement=movement,paired=av,interventions=checks)
     (OUT/'recomputed.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     if args.figures:
         from figures import render
