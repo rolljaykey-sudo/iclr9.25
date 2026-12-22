@@ -37,9 +37,9 @@ Seed-averaged test MAE (3 deployment seeds: `1111`, `2222`, `3333`; lower is bet
 ### 3. Single-Pass Efficiency & 4-Corner Interventions (Tables 3 & 4)
 
 - **Latency (RTX 3090, 24 configurations across 4 datasets × 2 token buckets × batch sizes 1/4/8)**: `OnePass` (4 views, `1.00×`) stays near single-head `B1` (`0.93×`, range `0.86–0.97×`) while outperforming `Batch4` (`1.23×`, range `1.14–2.49×`) and `SharedKV` (`2.68×`, range `1.66–3.01×`).
-- **Paired AV interventions & clean-head deletion reconstruction (Table 4)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`; sign-standardized across same/opposite/neutral target-pair strata `+0.00954 [0.00068, 0.01894]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`; within-source opposite-minus-same sign gap `+0.11774 [0.06963, 0.16642]`). Under availability deletion, every surviving path retains its exact clean score (`0` max shift), so applying each availability pattern's weights to OnePass's single-pass clean scores reproduces all deletion predictions and interactions (`0.15567` MOSI, `0.10601` CH-SIMS) to numerical precision; on MOSI, removing vision switches $w_{TA}$ from `0` to `1`.
+- **Paired AV interventions & clean-head deletion reconstruction (Table 4A)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`; sign-standardized across same/opposite/neutral target-pair strata `+0.00954 [0.00068, 0.01894]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`; within-source opposite-minus-same sign gap `+0.11774 [0.06963, 0.16642]`). Under availability deletion, every surviving path retains its exact clean score (`0` max shift), so applying each availability pattern's weights to OnePass's single-pass clean scores reproduces all deletion predictions and interactions (`0.15567` MOSI, `0.10601` CH-SIMS) to numerical precision; on MOSI, removing vision switches $w_{TA}$ from `0` to `1`.
 
-### 4. External Model Audits (Appendix G, Table 12)
+### 4. External Model Audits (Table 4B & Appendix G, Table 12)
 
 Applying our auditing protocol to three independently published external architectures uncovers concrete failure modes missed by aggregate MAE/accuracy reporting:
 
@@ -49,7 +49,7 @@ Applying our auditing protocol to three independently published external archite
 
 ## Quick CPU Verification (~15 seconds)
 
-This repository supports two offline CPU checks without downloading corpora or 7B checkpoints: (1) a live tiny-decoder mechanism & theorem check through the production OnePass code, and (2) an independent numerical replay from frozen per-clip predictions and timing records that verifies all 11 paper tables and regenerates both vector figures.
+This repository supports two offline CPU checks without downloading corpora or 7B checkpoints: (1) a live tiny-decoder mechanism & theorem check through the production OnePass code, and (2) an independent numerical replay from frozen per-clip predictions and timing records that verifies all 12 paper tables (including Tables 4B and 12) and regenerates both vector figures.
 
 Use Python 3.10 with the dependencies in `requirements.txt` (an existing compatible environment is sufficient):
 
@@ -65,7 +65,7 @@ python replay_paper.py --figures
 The last two commands run the same numerical audit; pass `--figures` to also recreate both vector PDFs under `replay_outputs/`. Run with standard Python (assertions enabled). Numerical replay requires only NumPy; PDF rendering requires Matplotlib; the live decoder check uses PyTorch, Transformers, SciPy, and scikit-learn. The tested stack uses Python 3.10, PyTorch 2.0.1, Transformers 4.44.2, and NumPy 1.26.x.
 
 - **Live check (`verify_mechanisms.py`).** Runs a four-layer, width-16 Qwen2 decoder with randomly initialized weights on nine synthetic clips, verifying the 4D attention mask difference, span-local rotary indices, `SiteRefresh` hooks, OOF calibration/simplex fitting, exact zero excluded-path shift and `< 1e-13` interaction residual for OnePass versus nonzero leakage/residual for C3, plus exact rational checks for routing, polarity locking, feature deletion, 5-way gain partitioning, and path cancellation.
-- **Frozen replay (`replay_paper.py`).** Independently recomputes all 11 tables (Tables 1–11) from native per-clip `.npz` scores and measured timings, asserting exact match against `artifacts/reference_numbers.json` and `artifacts/paper_cells.json`. Writes `replay_outputs/recomputed.json`, and with `--figures` regenerates vector-only `replay_outputs/fig1_architecture.pdf` and `replay_outputs/fig2_auditing.pdf`.
+- **Frozen replay (`replay_paper.py`).** Independently recomputes all 12 tables (Tables 1–12, including external audits in Tables 4B and 12) from native per-clip `.npz` scores and measured timings, asserting exact match against `artifacts/reference_numbers.json`, `artifacts/paper_cells.json`, and `artifacts/tab_interventions_main.tex`. Writes `replay_outputs/recomputed.json`, and with `--figures` regenerates vector-only `replay_outputs/fig1_architecture.pdf` and `replay_outputs/fig2_auditing.pdf`.
 
 ## Repository Layout
 
@@ -92,12 +92,13 @@ The last two commands run the same numerical audit; pass `--figures` to also rec
 | §3, Figure 1, Appendices A–B | `comor_v2/stage3_v3/model.py` packs spans and applies attention. `encoder.py` contains temporal pooling and `SiteRefresh`. `training.py`, `readout.py`, and `runner.py` implement optimization, OOF calibration, and execution. `verify_mechanisms.py` tests both propositions. |
 | §§4–5, Tables 2B and 6, Appendix C | `acl_p0/{models,train,assess}.py`, `p0v3/{ensemble,scoring}.py`, and `acl_revision_exp/` provide matched systems. `replay_paper.matched` checks 30 rows and 24 contrasts. |
 | Tables 3 and 10, Appendix E | `p0v3/bench.py` and `acl_suppl_zero/profile_clean.py` provide execution modes. `replay_paper.profiles` recomputes measured medians and ratios. |
-| §§6.2–6.3, Table 4, Figure 2 | `scripts/run_cross_swaps.py`, `acl_suppl_zero/{llama_swaps,interventions,locked_swaps}.py`, `replay_paper.interventions`, `components`, and `figures.py` cover replacement, zeroing, and deletion. |
+| §§6.2–6.3, Table 4A, Figure 2 | `scripts/run_cross_swaps.py`, `acl_suppl_zero/{llama_swaps,interventions,locked_swaps}.py`, `replay_paper.interventions`, `components`, and `figures.py` cover replacement, zeroing, and deletion. |
 | Table 5, Appendix A | `artifacts/training.csv`, `selection.csv`, and `reference_numbers.json` retain training and calibration summaries. |
 | Table 7, Appendix C | `replay_paper.unseen` derives edition overlap from test IDs and the v2 training source list. |
 | Table 8, Appendix D | `p0v3/`, `mca_control/` (Direct), `no_ssd_ablation/`, `acl_revision_exp/`, and `acl_suppl_zero/zero_gpu.py` implement the controls. `replay_paper.ablations` works from test scores. |
 | Table 9, Appendix E | `replay_paper.audit` checks assignments, fixed weights, all ten systems, and the six active dual-path responses. |
 | §6.4, Table 11, Appendix F | `replay_paper.partition` and `gains` check unrestricted gain, masking, polarity locking, rescaling, and equal averaging. |
+| §§6.1–6.3, Tables 4B & 12, Appendix G | `external_replay.py` reconstructs Table 4B and the full Table 12 external audits, including paired source intervals, sign standardization, and seed-specific checks. |
 
 ## What the Artifacts Contain
 

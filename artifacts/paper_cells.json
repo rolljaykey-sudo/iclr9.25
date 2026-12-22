@@ -1325,6 +1325,21 @@
    "",
    "",
    "$+0.00130$ $[-0.01735, 0.02256]$"
+  ],
+  [
+   "SentiLLM (rev. 9042843, 4/8 heads)",
+   "Replace focus context",
+   "Attention 0.445/0.456, focus and state 0 (0/4 grads), query control 0.294"
+  ],
+  [
+   "MTFN (CH-SIMS)",
+   "Zero visual input vs. vector",
+   "160/1,356 opposite signs (0, 39, 121 by seed), visual $\\Delta$MAE $+0.01899$"
+  ],
+  [
+   "MSE-Adapter (MOSI)",
+   "Swap audio and vision",
+   "2,038/2,055 cross and 2,034/2,055 within unchanged"
   ]
  ],
  "tab_leakage_hook": [

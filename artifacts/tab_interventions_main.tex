@@ -1,0 +1,27 @@
+\begingroup\scriptsize\thinmuskip=1mu\relax
+\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1}%
+\begin{tabular}{@{}c@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{A. OnePass interventions}} \\
+\multicolumn{1}{l}{} & \multicolumn{3}{c}{MOSI ($n=685$)} & \multicolumn{3}{c}{CH-SIMS ($n=452$)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Condition & $|I|$ & $R_I$ & $\Delta$MAE [95\% CI] & $|I|$ & $R_I$ & $\Delta$MAE [95\% CI] \\
+\midrule
+Cross-source & 0.01730 & $9.56\times10^{-16}$ & $+0.00976$ $[0.00125, 0.01800]$ & 0.04188 & $2.64\times10^{-16}$ & $+0.06992$ $[0.04957, 0.08966]$ \\
+Within-source & 0.01026 & $1.09\times10^{-15}$ & $-0.00005$ $[-0.00402, 0.00396]$ & 0.03963 & $2.64\times10^{-16}$ & $+0.06862$ $[0.04526, 0.09190]$ \\
+Fixed zeroing & 0.02037 & $8.61\times10^{-16}$ & $+0.00761$ $[-0.00028, 0.01500]$ & 0.04787 & $2.59\times10^{-16}$ & $+0.07180$ $[0.04832, 0.09569]$ \\
+Availability deletion & 0.15567 & -- & $+0.00575$ $[-0.00292, 0.01487]$ & 0.10601 & -- & $+0.03705$ $[0.01492, 0.05938]$ \\
+\midrule
+Cross $-$ within &  &  & $+0.00982$ $[0.00122, 0.01886]$ &  &  & $+0.00130$ $[-0.01735, 0.02256]$ \\
+\end{tabular*} \\
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\midrule
+\multicolumn{3}{@{}l}{\textbf{B. External audits of published architectures}} \\
+SentiLLM (rev. 9042843, 4/8 heads) & Replace focus context & Attention 0.445/0.456, focus and state 0 (0/4 grads), query control 0.294 \\
+MTFN (CH-SIMS) & Zero visual input vs. vector & 160/1,356 opposite signs (0, 39, 121 by seed), visual $\Delta$MAE $+0.01899$ \\
+MSE-Adapter (MOSI) & Swap audio and vision & 2,038/2,055 cross and 2,034/2,055 within unchanged \\
+\bottomrule
+\end{tabular*} \\
+\end{tabular}
+\endgroup

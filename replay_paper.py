@@ -9,6 +9,7 @@ from functools import lru_cache
 for variable in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS'):
     os.environ[variable] = '1'
 import numpy as np
+import external_replay
 
 if not __debug__:
     raise RuntimeError('Run this audit without -O')
@@ -393,6 +394,12 @@ def reconstruct(d,blocks,p):
 def interventions():
     checks=dict(deletion={},sign_effects={},restored_changes={})
     table = 'tab_interventions_main'
+    panel_a,panel_b=external_replay.table4_panels((ART/(table+'.tex')).read_text())
+    assert panel_a+panel_b==CELLS[table]
+    index={r[0]:i for i,r in enumerate(panel_a)}
+    check(table,1,0,panel_a[1])
+    for label,i in index.items():
+        if i>=2: check(table,i,0,[label])
     with (ART/'interventions.csv').open() as f:
         refs = {(r['model'],r['dataset'],r['condition'],r['mode']):r for r in csv.DictReader(f)}
     for col,d in enumerate(PAIR):
@@ -402,6 +409,8 @@ def interventions():
         keep = counts[groups]>1
         ids = all_ids[keep]
         assert len(ids)==(685,452)[col]
+        group=r'\multicolumn{3}{c}{'+DS[d]+f' ($n={len(ids)}$)'+'}'
+        check(table,0,col+1,[group])
         overlap = set(all_ids[primary[0]['donor'][keep]]) & set(ids)
         assert (len(overlap),len(ids)-len(overlap))==((685,0),(447,5))[col]
         movement[d],av[d],losses,interaction = {},{},{},{}
@@ -449,7 +458,8 @@ def interventions():
                     if c==DELETE:
                         checks['deletion'][d]=reconstruct(d,blocks,p)
                     movement[d][c] = float(abs(p['AV'][:,:,4]-f[:,:,4]).mean())
-                    check(table,i+2,1+3*col,[f'{magnitude:.5f}',sci(res) if c!=DELETE else '--',interval(q)])
+                    label={CROSS:'Cross-source',WITHIN:'Within-source',ZERO:'Fixed zeroing',DELETE:'Availability deletion'}[c]
+                    check(table,index[label],1+3*col,[f'{magnitude:.5f}',sci(res) if c!=DELETE else '--',interval(q)])
                     if c==WITHIN:
                         ref = REF['track_y']['sims_within'] if d=='sims' else json.loads((ART/'mosi_within.json').read_text())
                         components(d+'_within',ids,y,p,ref)
@@ -486,7 +496,7 @@ def interventions():
         key,answer=polarity_contrast(d,ids,losses,signs)
         checks['sign_effects'][key]=answer
         contrast = ci(ids,losses[CROSS]-losses[WITHIN],REF['track_y']['cross_minus_within'][d])
-        check(table,6,3+3*col,[interval(contrast)])
+        check(table,index['Cross $-$ within'],1+3*col,['','',interval(contrast)])
         print(DS[d],'cross minus within',interval(contrast).replace('$',''))
     return checks
 
@@ -514,7 +524,6 @@ def records():
         check('tab_prediction_main',i,1,[REF['reported_mae'][name][d] for d in DS])
 
 def external():
-    import external_replay
     def full(d):
         a=read('full/qwen_'+d)
         return a['ids'],a['y']
@@ -525,7 +534,14 @@ def external():
     def donors(d,p,seed):
         return read(f'interventions/OnePass/{d}/{p}/{seed}')
     sent=json.loads((ART/'external/sentillm_check.json').read_text())
-    return external_replay.verify(sent,load,full,donors,REF['external_audits'],check)
+    out=external_replay.verify(sent,load,full,donors,REF['external_audits'],check)
+    table='tab_interventions_main'
+    panel_a,panel_b=external_replay.table4_panels((ART/(table+'.tex')).read_text())
+    expected=external_replay.main_rows(out)
+    assert panel_b==expected
+    for i,row in enumerate(expected,len(panel_a)):
+        check(table,i,0,row)
+    return out
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -545,11 +561,11 @@ def main():
     audit()
     checks=interventions()
     assert len(streams)==8
-    print('Tables 1, 4 and 9 passed. 10 isolation audits, 6 dual paths, 32 single-stream intervals.')
+    print('Tables 1, 4A and 9 passed. 10 isolation audits, 6 dual paths, 32 single-stream intervals.')
     records()
     ext=external()
     assert set(results)==set(CELLS) and len(results)==12
-    print('Tables 2A, 5 and 12 passed. All 12 tables checked, including 9 external records and the CPU probe.')
+    print('Tables 2A, 4B, 5 and 12 passed. All 12 tables checked, including 9 external records and the CPU probe.')
     OUT.mkdir(exist_ok=True)
     report = dict(checked_cells=results,streams=streams,movement=movement,paired=av,interventions=checks,external=ext)
     (OUT/'recomputed.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')

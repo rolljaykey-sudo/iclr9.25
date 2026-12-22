@@ -1,4 +1,5 @@
-"""Independent replay of Table 12 from the CPU probe receipt and nine numeric records."""
+"""Independent replay of Tables 4B and 12 from the CPU probe receipt and nine numeric records."""
+import re
 import numpy as np
 
 C,W,I,R='cross_source','within_source','input_zero','repr_zero'
@@ -169,6 +170,49 @@ def scientific(x):
 
 def ci_text(v):
     return f"${v['mean']:+.5f}$ $[{v['lo']:.5f}, {v['hi']:.5f}]$"
+
+def table4_panels(tex):
+    """Parse each ruled grid separately. A row in B cannot stand in for a contrast in A."""
+    grids=re.findall(r'\\begin\{tabular\*\}(.*?)\\end\{tabular\*\}',tex,re.S)
+    assert len(grids)==2
+    def rows(grid,title):
+        heading=r'\textbf{'+title+'}'
+        assert grid.count(heading)==1
+        return [line[:-2].rstrip().split(' & ') for line in grid.splitlines()
+                if ' & ' in line and line.endswith(r'\\')]
+    a=rows(grids[0],'A. OnePass interventions')
+    b=rows(grids[1],'B. External audits of published architectures')
+    assert len(a)==7 and len(b)==3 and all(len(r)==3 for r in b)
+    assert a[1]==['Condition',*([r'$|I|$',r'$R_I$',r'$\Delta$MAE [95\% CI]']*2)]
+    assert [r[0] for r in a[2:]]==['Cross-source','Within-source','Fixed zeroing',
+                                   'Availability deletion','Cross $-$ within']
+    assert all(len(r)==7 for r in a[1:])
+    return a,b
+
+def main_rows(results):
+    """Format Table 4B directly from replayed outcomes, independently of Table 12."""
+    sent=results['sentillm']
+    u,v=sent['mosi'],sent['sims']
+    for h in (u,v):
+        assert h['focus_out_max_shift']==h['focus_replacement_state_max_shift']==0
+        assert h['nonzero_grad_tensors']==0 and h['disconnected_grad_tensors']==h['parameter_tensors']
+        assert f"{h['query_control_state_max_shift']:.3f}"==f"{u['query_control_state_max_shift']:.3f}"
+    attention=f"{u['internal_attention_max_shift']:.3f}/{v['internal_attention_max_shift']:.3f}"
+    mt=results['mtfn']['sims']
+    stats=mt['zero_comparison']['V']
+    counts=mt['flips_by_seed']
+    assert sum(counts)==stats['polarity_flips']
+    mse=results['mse_adapter']['mosi']
+    cross,within=[f"{mse['unchanged'][p]:,}/{mse['n']*len(SEEDS['mse_adapter']):,}" for p in (C,W)]
+    return [
+        [f"SentiLLM (rev. {sent['git_head'][:7]}, {u['heads']}/{v['heads']} heads)",
+         'Replace focus context',
+         f"Attention {attention}, focus and state {u['focus_out_max_shift']:g} "
+         f"({u['nonzero_grad_tensors']}/{u['parameter_tensors']} grads), query control {u['query_control_state_max_shift']:.3f}"],
+        ['MTFN (CH-SIMS)','Zero visual input vs. vector',
+         f"{sum(counts)}/{mt['n']*len(SEEDS['mtfn']):,} opposite signs ({', '.join(map(str,counts))} by seed), "
+         +r'visual $\Delta$MAE '+f"${stats['mae_difference']['mean']:+.5f}$"],
+        ['MSE-Adapter (MOSI)','Swap audio and vision',f'{cross} cross and {within} within unchanged']]
 
 def verify(sent,load,full,donors,reference,check):
     """Read only observations and design maps for computation. References are assertions."""
