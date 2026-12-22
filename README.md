@@ -39,6 +39,14 @@ Seed-averaged test MAE (3 deployment seeds: `1111`, `2222`, `3333`; lower is bet
 - **Latency (RTX 3090, 24 configurations across 4 datasets × 2 token buckets × batch sizes 1/4/8)**: `OnePass` (4 views, `1.00×`) stays near single-head `B1` (`0.93×`, range `0.86–0.97×`) while outperforming `Batch4` (`1.23×`, range `1.14–2.49×`) and `SharedKV` (`2.68×`, range `1.66–3.01×`).
 - **Paired AV interventions & clean-head deletion reconstruction (Table 4)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`; sign-standardized across same/opposite/neutral target-pair strata `+0.00954 [0.00068, 0.01894]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`; within-source opposite-minus-same sign gap `+0.11774 [0.06963, 0.16642]`). Under availability deletion, every surviving path retains its exact clean score (`0` max shift), so applying each availability pattern's weights to OnePass's single-pass clean scores reproduces all deletion predictions and interactions (`0.15567` MOSI, `0.10601` CH-SIMS) to numerical precision; on MOSI, removing vision switches $w_{TA}$ from `0` to `1`.
 
+### 4. External Model Audits (Appendix G, Table 12)
+
+Applying our auditing protocol to three independently published external architectures uncovers concrete failure modes missed by aggregate MAE/accuracy reporting:
+
+- **SentiLLM** (ACM MM 2026, released revision `9042843`, synthetic CPU probe): `MultiLayerCrossAttnBlock` computes cross-attention (max internal shift `0.445` / `0.456` with 4 / 8 heads) and returns its input query unchanged (`0.0` returned focus shift, `0/4` nonzero gradients), while an ambient route remains (`2.77e-7` post-LayerNorm shift).
+- **MSE-Adapter** (AAAI 2025, ChatGLM3-6B, 3 seeds each on MOSI $n=685$ & CH-SIMS $n=452$): All 6 local checkpoints replicate archived clean metrics to $\le 3\times 10^{-8}$ error with `0.0%` parse failures; the prespecified sign-standardized MOSI contrast is inconclusive (`+0.00113 [-0.00070, +0.00310]`) because joint AV swaps leave `2,038/2,055` (`99.2%`) cross-source and `2,034/2,055` (`99.0%`) within-source decoded strings unchanged (`1,342/1,356` each on CH-SIMS; `mean |ΔF| ≈ 0.004`).
+- **MTFN** (ACL 2020 / MMSA, CH-SIMS $n=452$, 3 seeds `1111/1112/1113`): Zeroing visual input features versus encoded vectors before tensor fusion yields opposite fused signs in **`160/1,356`** pairs (`0`, `39`, `121` by seed) and shifts visual $\Delta\text{MAE}$ by `+0.01899 [+0.00325, +0.03424]`. Across sources/within sources, MTFN externally corroborates CH-SIMS within-source utility (`+0.03571 [0.02187, 0.05104]`) and opposite-minus-same polarity gap (`+0.09290 [0.05825, 0.13132]`), while revealing seed-1111 visual collapse (`var = 0`, fused `V` ΔMAE `-0.00006`) and near-zero audio utility (`-0.00007`).
+
 ## Quick CPU Verification (~15 seconds)
 
 This repository supports two offline CPU checks without downloading corpora or 7B checkpoints: (1) a live tiny-decoder mechanism & theorem check through the production OnePass code, and (2) an independent numerical replay from frozen per-clip predictions and timing records that verifies all 11 paper tables and regenerates both vector figures.
@@ -64,7 +72,7 @@ The last two commands run the same numerical audit; pass `--figures` to also rec
 | Path | Role |
 |---|---|
 | `verify_mechanisms.py` | Fast CPU live-decoder isolation test (OnePass vs C3) and exact algebraic checks |
-| `replay_paper.py`, `figures.py` | Independent CPU audit of Tables 1–11 and vector PDF figure generator |
+| `replay_paper.py`, `external_replay.py`, `figures.py` | Independent CPU audit of Tables 1–12 (including 9 external records & SentiLLM probe) and vector PDF figure generator |
 | `onepass_paths.py` | Environment-variable path configuration (`ONEPASS_{DATA,MODEL,OUTPUT,REPORTS}_ROOT`) |
 | `comor_v2/stage3_v3/` | Core OnePass architecture (`model.py`, `encoder.py`, `training.py`, `readout.py`, `runner.py`) |
 | `comor_v2/` | Shared preparation, decoder wrappers, evaluation, and protocol helpers required by imports |
@@ -74,7 +82,7 @@ The last two commands run the same numerical audit; pass `--figures` to also rec
 | `mca_control/`, `no_ssd_ablation/`, `acl_revision_exp/` | Direct control, SSD-off 2×2 interaction ablations, and component ablations (`NoRefresh`, `Scalar_L1`, `NoPolarity`, `NoSoftmin`, `B1_Large_NoSSD`, `B1_Direct_NoSSD`, CH-SIMS v2 controls) |
 | `scripts/` | Data preparation, grouped GPU training, sealed test evaluation, and cross-source swap entry points |
 | `tests/test_s3_v3.py` | Core OnePass unit/contract test suite |
-| `artifacts/` | Sanitized per-clip `.npz` prediction/intervention arrays (81 archives, 822 tensors), latency JSON, and summary CSVs |
+| `artifacts/` | Sanitized per-clip `.npz` prediction/intervention arrays (90 archives, 975 tensors, including `artifacts/external/`), latency JSON, SentiLLM receipt, and summary CSVs |
 
 ## Paper-to-Code Map
 

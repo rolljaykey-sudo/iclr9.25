@@ -1,0 +1,42 @@
+{
+ "files": {
+  "models/sentillm.py": {
+   "blob_sha1": "5b410e5e3bf51ceb1345227ccd6834f362f06414",
+   "sha256": "ab00eae7db30a3b15c7dc11689adb46f15ec8aef6c812a3408d233b635c6ca76"
+  },
+  "models/utils.py": {
+   "blob_sha1": "ed75c8514aac6f2d96c88f803125918098bf5047",
+   "sha256": "58801790cf10c037aabe7b5638a12d8ad08ce188210f83797be418a1b2a543be"
+  }
+ },
+ "fixture": "CPU float64, seed 777, B=3 T=12 D=256 K=8",
+ "git_head": "9042843409e165a28c2374ad0148215dd0928e74",
+ "mosi": {
+  "ambient_gate_max_shift": 0.16232270636579393,
+  "ambient_state_max_shift": 2.7707102238233583e-07,
+  "disconnected_grad_tensors": 4,
+  "focus_out_max_shift": 0.0,
+  "focus_replacement_state_max_shift": 0.0,
+  "heads": 4,
+  "internal_attention_max_shift": 0.44520090943288154,
+  "layernorm_eps": 1e-05,
+  "nonzero_grad_tensors": 0,
+  "parameter_tensors": 4,
+  "query_control_state_max_shift": 0.29429415853390556
+ },
+ "sims": {
+  "ambient_gate_max_shift": 0.16222010204632342,
+  "ambient_state_max_shift": 2.7688523524666e-07,
+  "disconnected_grad_tensors": 4,
+  "focus_out_max_shift": 0.0,
+  "focus_replacement_state_max_shift": 0.0,
+  "heads": 8,
+  "internal_attention_max_shift": 0.4558852941338595,
+  "layernorm_eps": 1e-05,
+  "nonzero_grad_tensors": 0,
+  "parameter_tensors": 4,
+  "query_control_state_max_shift": 0.2942941585254728
+ },
+ "status": "PASS",
+ "torch": "2.0.1"
+}

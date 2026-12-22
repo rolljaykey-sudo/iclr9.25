@@ -480,7 +480,7 @@ def interventions():
                         a,b = z['a_y'],z['v_y']
                         g = (abs(u-b)+abs(v-a)-abs(u-a)-abs(v-b)).mean()/2
                         mae = abs(z[k]-z['y']).mean()
-                        vals = [f'{mae:.5f}',f'{g:.5f}',sci(abs(x-t).max()),f'{len(j)}/{t.size:,}',sci(res)]
+                        vals = [f'{mae:.5f}',f'{g:.5f}',sci(abs(x-t).max()),sci(res),f'{len(j)}/{t.size:,}',f'{changes}/{t.size:,}']
                         for row,val in enumerate(vals,1): check('tab_leakage_hook',row,offset,[val])
         assert round(interaction[DELETE]/interaction[CROSS],1)==(9.,2.5)[col]
         key,answer=polarity_contrast(d,ids,losses,signs)
@@ -489,6 +489,43 @@ def interventions():
         check(table,6,3+3*col,[interval(contrast)])
         print(DS[d],'cross minus within',interval(contrast).replace('$',''))
     return checks
+
+def records():
+    # Recompute rendered schedules from the independent CSV, and verify recorded
+    # parameter totals and literature entries at their original precision.
+    with (ART/'training.csv').open() as f:
+        rows=list(csv.reader(f))[1:]
+    for i,(d,row) in enumerate(zip(DS,rows,strict=True),1):
+        assert d==row[0]
+        values=list(map(float,row[1:]))
+        cfg=REF['calibration'][d]
+        schedule=REF['training'][d]
+        close(values,[*schedule['epochs'],*schedule['hours'],cfg['kappa'],*cfg['static_simplex'][3]])
+        check('app_training',i,0,[DS[d],*row[1:3],*[f'{x:.2f}' for x in values[2:5]],
+                                  *[f'{x:.3f}' for x in values[5:]]])
+        check('tab_prediction_main',7,i,[format(REF['local_sentillm'][d],'.4f')])
+        z=read('full/qwen_'+d)
+        check('tab_prediction_main',8,i,[r'\textbf{'+format(abs(z['C']-z['y']).mean(),'.4f')+'}'])
+    for i in range(6,14):
+        name=CELLS['app_training'][i][0].replace(r'\_','_')
+        check('app_training',i,1,[str(REF['params'][name][d]) for d in PAIR])
+    for i in range(1,7):
+        name=CELLS['tab_prediction_main'][i][0].split()[0]
+        check('tab_prediction_main',i,1,[REF['reported_mae'][name][d] for d in DS])
+
+def external():
+    import external_replay
+    def full(d):
+        a=read('full/qwen_'+d)
+        return a['ids'],a['y']
+    def load(model,d,seed,ids):
+        a=read(f'external/{model}/{d}_{seed}')
+        assert all(x.dtype.kind in 'biuf' for x in a.values())
+        return a
+    def donors(d,p,seed):
+        return read(f'interventions/OnePass/{d}/{p}/{seed}')
+    sent=json.loads((ART/'external/sentillm_check.json').read_text())
+    return external_replay.verify(sent,load,full,donors,REF['external_audits'],check)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -509,8 +546,12 @@ def main():
     checks=interventions()
     assert len(streams)==8
     print('Tables 1, 4 and 9 passed. 10 isolation audits, 6 dual paths, 32 single-stream intervals.')
+    records()
+    ext=external()
+    assert set(results)==set(CELLS) and len(results)==12
+    print('Tables 2A, 5 and 12 passed. All 12 tables checked, including 9 external records and the CPU probe.')
     OUT.mkdir(exist_ok=True)
-    report = dict(checked_cells=results,streams=streams,movement=movement,paired=av,interventions=checks)
+    report = dict(checked_cells=results,streams=streams,movement=movement,paired=av,interventions=checks,external=ext)
     (OUT/'recomputed.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     if args.figures:
         from figures import render
