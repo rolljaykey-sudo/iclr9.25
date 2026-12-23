@@ -10,9 +10,9 @@ OnePass packs a clean transcript prefix and an audio-visual coalition suffix int
 
 ### 1. Structural Access & Isolation (CH-SIMS, Table 1)
 
-Opening only the two cross-bank edges (`Audio bank -> TV cues` and `Vision bank -> TA cues`, control **C3**) leaves predictive MAE and label-alignment nearly unchanged, yet breaks subset isolation and induces cross-stream sign reversals.
+Opening only the two cross-bank edges (`Audio bank -> TV cues` and `Vision bank -> TA cues`, control **OpenBank**) leaves predictive MAE and label-alignment nearly unchanged, yet breaks subset isolation and induces cross-stream sign reversals.
 
-| Metric (CH-SIMS) | C3 (Cross-bank open) | **OnePass (Isolated)** |
+| Metric (CH-SIMS) | OpenBank (Cross-bank open) | **OnePass (Isolated)** |
 |---|---:|---:|
 | Test MAE ↓ | 0.32288 | **0.32062** |
 | Modality label alignment $G$ | 0.01885 | 0.01875 |
@@ -25,7 +25,7 @@ Opening only the two cross-bank edges (`Audio bank -> TV cues` and `Vision bank 
 
 Seed-averaged test MAE (3 deployment seeds: `1111`, `2222`, `3333`; lower is better). `*` marks 95% source-video-grouped cluster bootstrap CIs excluding zero (5,000 draws).
 
-| Backbone | Dataset | Text | B1 | Train-2 | Read-2 | **OnePass** | Text − OP | B1 − OP |
+| Backbone | Dataset | Text | Joint-1 | Train-2 | Read-2 | **OnePass** | Text − OP | Joint-1 − OP |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Qwen2.5-7B | CMU-MOSI | 0.5304 | 0.5570 | 0.5285 | **0.5272** | 0.5302 | +0.0002 | +0.0267* |
 | Qwen2.5-7B | CMU-MOSEI | 0.4711 | 0.4750 | 0.4629 | 0.4619 | **0.4600** | +0.0111* | +0.0150* |
@@ -36,7 +36,7 @@ Seed-averaged test MAE (3 deployment seeds: `1111`, `2222`, `3333`; lower is bet
 
 ### 3. Single-Pass Efficiency & 4-Corner Interventions (Tables 3 & 4)
 
-- **Latency (RTX 3090, 24 configurations across 4 datasets × 2 token buckets × batch sizes 1/4/8)**: `OnePass` (4 views, `1.00×`) stays near single-head `B1` (`0.93×`, range `0.86–0.97×`) while outperforming `Batch4` (`1.23×`, range `1.14–2.49×`) and `SharedKV` (`2.68×`, range `1.66–3.01×`).
+- **Latency (RTX 3090, 24 configurations across 4 datasets × 2 token buckets × batch sizes 1/4/8)**: `OnePass` (4 views, `1.00×`) stays near single-head `Joint-1` (`0.93×`, range `0.86–0.97×`) while outperforming `Batch4` (`1.23×`, range `1.14–2.49×`) and `SharedKV` (`2.68×`, range `1.66–3.01×`).
 - **Paired AV interventions & clean-head deletion reconstruction (Table 4A)**: On MOSI ($n=685$), cross-source replacement increases MAE by `+0.00976 [0.00125, 0.01800]` whereas within-source replacement changes MAE by `-0.00005 [-0.00402, 0.00396]` (cross minus within `+0.00982 [0.00122, 0.01886]`; sign-standardized across same/opposite/neutral target-pair strata `+0.00954 [0.00068, 0.01894]`), despite substantial within-source output movement (`mean |ΔF| = 0.055`). On CH-SIMS ($n=452$), both cross-source (`+0.06992`) and within-source (`+0.06862`) incur strong degradation (cross minus within `+0.00130 [-0.01735, 0.02256]`, `mean |ΔF| = 0.176`; within-source opposite-minus-same sign gap `+0.11774 [0.06963, 0.16642]`). Under availability deletion, every surviving path retains its exact clean score (`0` max shift), so applying each availability pattern's weights to OnePass's single-pass clean scores reproduces all deletion predictions and interactions (`0.15567` MOSI, `0.10601` CH-SIMS) to numerical precision; on MOSI, removing vision switches $w_{TA}$ from `0` to `1`.
 
 ### 4. External Model Audits (Table 4B & Appendix G, Table 12)
@@ -62,22 +62,27 @@ python replay_paper.py
 python replay_paper.py --figures
 ```
 
-The last two commands run the same numerical audit; pass `--figures` to also recreate both vector PDFs under `replay_outputs/`. Run with standard Python (assertions enabled). Numerical replay requires only NumPy; PDF rendering requires Matplotlib; the live decoder check uses PyTorch, Transformers, SciPy, and scikit-learn. The tested stack uses Python 3.10, PyTorch 2.0.1, Transformers 4.44.2, and NumPy 1.26.x.
+Both replay commands run the same numerical audit. Adding `--figures` regenerates two pure-vector publication PDFs under `replay_outputs/`.
 
-- **Live check (`verify_mechanisms.py`).** Runs a four-layer, width-16 Qwen2 decoder with randomly initialized weights on nine synthetic clips, verifying the 4D attention mask difference, span-local rotary indices, `SiteRefresh` hooks, OOF calibration/simplex fitting, exact zero excluded-path shift and `< 1e-13` interaction residual for OnePass versus nonzero leakage/residual for C3, plus exact rational checks for routing, polarity locking, feature deletion, 5-way gain partitioning, and path cancellation.
-- **Frozen replay (`replay_paper.py`).** Independently recomputes all 12 tables (Tables 1–12, including external audits in Tables 4B and 12) from native per-clip `.npz` scores and measured timings, asserting exact match against `artifacts/reference_numbers.json`, `artifacts/paper_cells.json`, and `artifacts/tab_interventions_main.tex`. Writes `replay_outputs/recomputed.json`, and with `--figures` regenerates vector-only `replay_outputs/fig1_architecture.pdf` and `replay_outputs/fig2_auditing.pdf`.
+- `fig1_architecture.pdf` shows the OnePass architecture and the cross-bank connection opened by OpenBank.
+- `fig2_auditing.pdf` combines a 2×2 grid of bar charts for prediction movement and MAE change (with 95% confidence intervals for MAE change) with a 7×4 annotated diverging heatmap of single-stream errors. Separate color scales cover the English and Chinese datasets.
+
+Run with standard Python (assertions enabled). Numerical replay requires only NumPy. PDF rendering requires Matplotlib. The live decoder check uses PyTorch, Transformers, SciPy, and scikit-learn. The tested stack uses Python 3.10, PyTorch 2.0.1, Transformers 4.44.2, and NumPy 1.26.x.
+
+- **Live check (`verify_mechanisms.py`).** Runs a four-layer, width-16 Qwen2 decoder with randomly initialized weights on nine synthetic clips, verifying the 4D attention mask difference, span-local rotary indices, `SiteRefresh` hooks, OOF calibration/simplex fitting, exact zero excluded-path shift and `< 1e-13` interaction residual for OnePass versus nonzero leakage/residual for OpenBank (`C3`), plus exact rational checks for routing, polarity locking, feature deletion, 5-way gain partitioning, and path cancellation.
+- **Frozen replay (`replay_paper.py`).** Independently recomputes all 12 tables (Tables 1–12, including external audits in Tables 4B and 12) from native per-clip `.npz` scores and measured timings, asserting exact match against `artifacts/reference_numbers.json`, `artifacts/paper_cells.json`, and `artifacts/tab_interventions_main.tex`. Writes `replay_outputs/recomputed.json`.
 
 ## Repository Layout
 
 | Path | Role |
 |---|---|
-| `verify_mechanisms.py` | Fast CPU live-decoder isolation test (OnePass vs C3) and exact algebraic checks |
+| `verify_mechanisms.py` | Fast CPU live-decoder isolation test (OnePass vs OpenBank) and exact algebraic checks |
 | `replay_paper.py`, `external_replay.py`, `figures.py` | Independent CPU audit of Tables 1–12 (including 9 external records & SentiLLM probe) and vector PDF figure generator |
 | `onepass_paths.py` | Environment-variable path configuration (`ONEPASS_{DATA,MODEL,OUTPUT,REPORTS}_ROOT`) |
 | `comor_v2/stage3_v3/` | Core OnePass architecture (`model.py`, `encoder.py`, `training.py`, `readout.py`, `runner.py`) |
 | `comor_v2/` | Shared preparation, decoder wrappers, evaluation, and protocol helpers required by imports |
 | `p0v3/` | Matched architecture controls (`B1`–`B4`, `C1`–`C3`, `D1`–`D3`), OOF scoring, and latency profiler |
-| `acl_p0/` | Cross-backbone (`Qwen2.5-7B` & `Llama-2-7B`) independent Text, B1, Train-2, Read-2, and OnePass suite |
+| `acl_p0/` | Cross-backbone (`Qwen2.5-7B` & `Llama-2-7B`) independent Text, Joint-1, Train-2, Read-2, and OnePass suite |
 | `acl_suppl_zero/` | 4-corner interventions, Llama swaps, polarity-locked swaps, val-vs-OOF & $\kappa$ ablations, matched RTX 3090 profiling |
 | `mca_control/`, `no_ssd_ablation/`, `acl_revision_exp/` | Direct control, SSD-off 2×2 interaction ablations, and component ablations (`NoRefresh`, `Scalar_L1`, `NoPolarity`, `NoSoftmin`, `B1_Large_NoSSD`, `B1_Direct_NoSSD`, CH-SIMS v2 controls) |
 | `scripts/` | Data preparation, grouped GPU training, sealed test evaluation, and cross-source swap entry points |
@@ -86,9 +91,11 @@ The last two commands run the same numerical audit; pass `--figures` to also rec
 
 ## Paper-to-Code Map
 
+The paper names correspond to these control IDs in `p0v3/` — `Joint-1 = B1`, `Joint-4 = B3`, `Text+3Joint = B4`, and `OpenBank = C3`. The live check in `verify_mechanisms.py` uses `C3` for OpenBank.
+
 | Paper location | Implementation and replay entry points |
 |---|---|
-| §1 and §6.1, Table 1 | `p0v3/controls.py` defines C3. `acl_suppl_zero/interventions.py` collects common recipients. `replay_paper.interventions` recomputes label alignment, sign reversals, shifts, and residuals. |
+| §1 and §6.1, Table 1 | `p0v3/controls.py` defines OpenBank (`C3`). `acl_suppl_zero/interventions.py` collects common recipients. `replay_paper.interventions` recomputes label alignment, sign reversals, shifts, and residuals. |
 | §3, Figure 1, Appendices A–B | `comor_v2/stage3_v3/model.py` packs spans and applies attention. `encoder.py` contains temporal pooling and `SiteRefresh`. `training.py`, `readout.py`, and `runner.py` implement optimization, OOF calibration, and execution. `verify_mechanisms.py` tests both propositions. |
 | §§4–5, Tables 2B and 6, Appendix C | `acl_p0/{models,train,assess}.py`, `p0v3/{ensemble,scoring}.py`, and `acl_revision_exp/` provide matched systems. `replay_paper.matched` checks 30 rows and 24 contrasts. |
 | Tables 3 and 10, Appendix E | `p0v3/bench.py` and `acl_suppl_zero/profile_clean.py` provide execution modes. `replay_paper.profiles` recomputes measured medians and ratios. |
@@ -102,16 +109,18 @@ The last two commands run the same numerical audit; pass `--figures` to also rec
 
 ## What the Artifacts Contain
 
-`artifacts/full/{backbone}_{dataset}.npz` stores IDs, native target `y`, audio and vision presence, seeds `1111/2222/3333`, and native-scale scores in seed-by-clip order. `T` denotes independent Text, `B1` single-head fusion, `A` Train-2, `B` Read-2, and `C` OnePass. `internal_T` is the within-model text score. `valid_text` and `valid_y` allow the replay to refit a separate nonnegative MAE slope per seed (clipped to `[-1, 1]` on Chinese datasets, unbounded on English datasets, checked against `rescaled`).
+Frozen `.npz` keys and intervention paths retain the original code IDs. Use the same mapping when looking up paper results — `Joint-1 = B1`, `Joint-4 = B3`, `Text+3Joint = B4`, and `OpenBank = C3`.
 
-Qwen files also store scalar outputs for validation-only calibration (`validation`) and zero median mixing (`kappa0`). MOSI and CH-SIMS include all Table 8 controls. CH-SIMS includes modality annotations, paired heads, and a conflict mask derived from opposite nonzero signs between the human text label and either human sensor label. CH-SIMS v2 includes `B3`/`B4`/`C3` scores and the training source list.
+`artifacts/full/{backbone}_{dataset}.npz` stores IDs, native target `y`, audio and vision presence, seeds `1111/2222/3333`, and native-scale scores in seed-by-clip order. `T` denotes independent Text, `B1` Joint-1 (single-head fusion), `A` Train-2, `B` Read-2, and `C` OnePass. `internal_T` is the within-model text score. `valid_text` and `valid_y` allow the replay to refit a separate nonnegative MAE slope per seed (clipped to `[-1, 1]` on Chinese datasets, unbounded on English datasets, checked against `rescaled`).
+
+Qwen files also store scalar outputs for validation-only calibration (`validation`) and zero median mixing (`kappa0`). MOSI and CH-SIMS include all Table 8 controls. CH-SIMS includes modality annotations, paired heads, and a conflict mask derived from opposite nonzero signs between the human text label and either human sensor label. CH-SIMS v2 includes scores for Joint-4, Text+3Joint, and OpenBank and the training source list.
 
 | Folder under `artifacts/` | Archives | Population |
 |---|---:|---|
 | `full` | 6 | All test clips for each backbone and dataset |
 | `primary` | 12 | Qwen, four datasets, complete clips |
 | `repeat` | 12 | Independent `AV2` donors and `AV` scores only |
-| `interventions` | 33 | OnePass in four conditions on two datasets and C3 in three conditions on CH-SIMS |
+| `interventions` | 33 | OnePass in four conditions on two datasets and OpenBank (`C3`) in three conditions on CH-SIMS |
 | `llama` | 6 | Llama primary assignments |
 | `direct` and `nossd` | 12 | Direct and OnePass without stochastic sensor dropout |
 

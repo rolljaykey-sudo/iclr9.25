@@ -213,7 +213,8 @@ def profiles():
         a = np.stack([observed[d,b,n] for n in (1,4,8)])
         check('app_profile',i,2,[' / '.join(f'{v:.1f}' for v in col) for col in a.T])
     for i,(m,col) in enumerate(zip(methods,np.stack([a/a[1] for a in observed.values()]).T),1):
-        check('tab_cost_summary',i,0,[m,'1' if m=='B1' else '4',f'{np.median(col):.2f}'+r'$\times$',f'{col.min():.2f}--{col.max():.2f}'])
+        check('tab_cost_summary',i,0,['Joint-1' if m == 'B1' else m,'1' if m=='B1' else '4',
+                                      f'{np.median(col):.2f}'+r'$\times$',f'{col.min():.2f}--{col.max():.2f}'])
 
 def cross(groups,seed):
     rng = np.random.default_rng(seed)
@@ -516,9 +517,12 @@ def records():
         check('tab_prediction_main',7,i,[format(REF['local_sentillm'][d],'.4f')])
         z=read('full/qwen_'+d)
         check('tab_prediction_main',8,i,[r'\textbf{'+format(abs(z['C']-z['y']).mean(),'.4f')+'}'])
+    param_keys = {'Joint-1': 'B1', 'Large Joint-1 (no SSD)': 'B1_Large_NoSSD',
+                  'Direct Joint-1 (no SSD)': 'B1_Direct_NoSSD'}
     for i in range(6,14):
         name=CELLS['app_training'][i][0].replace(r'\_','_')
-        check('app_training',i,1,[str(REF['params'][name][d]) for d in PAIR])
+        key = param_keys.get(name, name)
+        check('app_training',i,1,[str(REF['params'][key][d]) for d in PAIR])
     for i in range(1,7):
         name=CELLS['tab_prediction_main'][i][0].split()[0]
         check('tab_prediction_main',i,1,[REF['reported_mae'][name][d] for d in DS])
