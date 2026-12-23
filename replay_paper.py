@@ -464,6 +464,18 @@ def interventions():
                     if c==WITHIN:
                         ref = REF['track_y']['sims_within'] if d=='sims' else json.loads((ART/'mosi_within.json').read_text())
                         components(d+'_within',ids,y,p,ref)
+                        if d=='sims':
+                            assert not np.any(w[:,1])
+                            contexts=checks['audio_context']={}
+                            for key,l,r in [('donor','V','AV'),('recipient','clean','A')]:
+                                delta=p[l]-p[r]
+                                assert not np.any(delta[:,:,[0,2]])
+                                target=REF['track_y']['audio_context'][key]
+                                stats=ci(ids,abs(delta[:,:,4]),target)
+                                err=float(abs(delta[:,:,4]-w[:,3,None]*delta[:,:,3]).max())
+                                assert err==target['max_residual'] and err<1e-13
+                                contexts[key]=dict(**stats,max_residual=err)
+                            print('CH-SIMS audio shifts, zero TA contribution:',contexts)
                         assert round(movement[d][c],3)==(.055,.176)[col]
                 if d=='sims' and c in (CROSS,WITHIN):
                     x,t = p['A'][:,:,2],f[:,:,2]
@@ -481,7 +493,7 @@ def interventions():
                     assert changes==flip_ref['restored_changes']==(
                         {CROSS:23,WITHIN:16}[c] if model=='C3' else 0)
                     checks['restored_changes'].setdefault(model,{})[c]=changes
-                    print(model,c,'TV restoration fused sign changes',changes,'/',t.size)
+                    print('OpenBank' if model=='C3' else model,c,'TV restoration fused sign changes',changes,'/',t.size)
                     close([abs(x-t).mean(),np.median(abs(x-t)),abs(x-t).max()],
                           [flip_ref[k] for k in ('mean','median','max')])
                     if c==CROSS:
@@ -560,6 +572,11 @@ def main():
         if key=='qwen_sims': gains(6,key,z,True)
         if d=='simsv2': unseen(z)
     print('Tables 2B, 6–8 and 11 passed. 30 matched rows, 24 source intervals, 15 unseen sources.')
+    check('tab_leakage_hook',0,0,['CH-SIMS','OpenBank','OnePass'])
+    for row,name in enumerate(['Joint-4','Text+3Joint','OpenBank'],2):
+        label=CELLS['app_ablations'][row][0]
+        assert label.split()[0]==name
+        check('app_ablations',row,0,[label])
     profiles()
     print('Tables 3 and 10 passed. 24 measured latency configurations.')
     audit()
@@ -576,7 +593,7 @@ def main():
     if args.figures:
         from figures import render
         render(report)
-        print('Vector figures written to replay_outputs/')
+        print('Vector Figure 2 written to replay_outputs/fig2_auditing.pdf')
 
 if __name__=='__main__':
     main()

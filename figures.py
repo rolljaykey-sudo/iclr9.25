@@ -9,7 +9,7 @@ import matplotlib as mpl
 mpl.use('Agg')
 from matplotlib import pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
-from matplotlib.patches import Rectangle,FancyBboxPatch,FancyArrowPatch
+from matplotlib.patches import Rectangle,FancyBboxPatch
 
 HERE=Path(__file__).resolve().parent
 mpl.rcParams.update({
@@ -44,11 +44,6 @@ def rbox(x, y, w, h, fc, ec='none', lw=0.5, r=2.0, z=2):
                                 boxstyle=f'round,pad=0,rounding_size={r}',
                                 fc=fc, ec=ec, lw=lw, zorder=z))
 
-def box(x,y,w,h,c=B,edge='none',rnd=0):
-    ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle=f'round,pad=0,rounding_size={rnd}',fc=c,ec=edge,lw=.7) if rnd else Rectangle((x,y),w,h,fc=c,ec=edge,lw=.55))
-def arrow(x,y,X,Y,c=G):
-    ax.add_patch(FancyArrowPatch((x,y),(X,Y),lw=1,zorder=3,arrowstyle='-|>',mutation_scale=8,color=c,shrinkA=0,shrinkB=0))
-def title(x,y,t): txt(x,y,t,8.3,N,True,'left')
 def check_text(renderer):
     boxes=[]
     for t in ax.texts:
@@ -57,7 +52,7 @@ def check_text(renderer):
         for u,prev in boxes:
             assert not u.overlaps(v),(prev,t)
         boxes.append((v,t))
-def end(name):
+def vector_pdf():
     # Tight raster and native PDF font extents can differ at small sizes.
     from matplotlib.backends.backend_pdf import RendererPdf
     fig.canvas.draw()
@@ -69,58 +64,15 @@ def end(name):
     buf=BytesIO()
     fig.savefig(buf,format='pdf',metadata={'CreationDate':None,'Creator':'OnePass'})
     assert b'/Subtype /Image' not in buf.getvalue()
-    (HERE/'replay_outputs'/(name+'.pdf')).write_bytes(buf.getvalue())
+    return buf.getvalue()
+
+def end():
+    pdf=vector_pdf()
     plt.close(fig)
+    return pdf
 
 MAIN_FIGS=('fig1_architecture','fig2_auditing')
 APP_FIGS=()
-def architecture():
-    start(178)
-    title(4,9,'One packed traversal')
-    txt(476,9,'Shared 7B decoder   /   block-causal attention   /   span-local positions',7.5,G,False,'right')
-    # The strip depicts order. Below it a connectivity matrix shows permissions
-    # separately from the learned coefficients on the four scalar predictions.
-    for a,b,t,c,ink in [(3,106,'Transcript + prompt',B,N),(111,70,'Audio bank',H,T),
-                        (183,69,'Vision bank','#e9e6f8','#5a498e'),(254,51,'TA cues',B,N),
-                        (307,51,'TV cues',B,N),(360,117,'Replay + joint cues',B,N)]:
-        box(a,21,b,19,c)
-        txt(a+b/2,30.5,t,8,ink,True)
-    txt(4,53,'Readout',8,N,True,'left')
-    for x,t in zip((100,147,194,254,318),('Text','Audio','Vision','Refresh','Score')):
-        txt(x,53,t,8,N,True)
-    line(4,61,336,61)
-    for j,(tag,role,refresh) in enumerate([('Transcript','T','off'),('Text + audio','TA','A'),
-                                            ('Text + vision','TV','V'),('Joint','TAV','A + V')]):
-        y=72+j*20
-        txt(5,y,tag,8,N,False,'left')
-        for x,k in zip((100,147,194),'TAV'):
-            if k in role:
-                box(x-20,y-8,40,16,H)
-                txt(x,y,'read',7.5,T,True)
-            elif j==2 and k=='A':
-                box(x-20,y-8,40,16,'#fff1e6',O,2)
-                txt(x,y,'×',11,O,True)
-            else:
-                box(x-20,y-8,40,16,'#f3f5f7')
-                txt(x,y,'–',8,G)
-        txt(254,y,refresh,8,G)
-        arrow(279,y,297,y)
-        txt(317,y,'$p_{'+role+'}$',10,N)
-        arrow(335,y,357,y)
-    box(360,61,117,82,N,'none',4)
-    txt(418,75,'Static readout',9,'white',True)
-    txt(418,98,r'$F=\sum_S w_S\,p_S$',11,'white')
-    txt(418,118,'Weights fixed for',7.8,'white')
-    txt(418,130,'each availability',7.8,'white')
-    line(4,144,336,144)
-    box(3,152,474,23,'#fff1e6')
-    txt(12,163.5,'OpenBank',8,O,True,'left')
-    txt(62,163.5,'Audio bank',8,N,True,'left')
-    arrow(116,163.5,134,163.5,O)
-    txt(142,163.5,'TV cues',8,N,True,'left')
-    txt(196,163.5,'OnePass blocks this edge (×). OpenBank opens both cross-bank links.',7.7,N,False,'left')
-    end(MAIN_FIGS[0])
-
 CONDS = ('cross_source', 'within_source', 'fixed_zeros', 'availability_removal')
 COND_LABELS = ('Cross', 'Within', 'Zero', 'Del')
 SEEDS = (1111, 2222, 3333)
@@ -175,20 +127,24 @@ def rel_luminance(rgb):
     r, g, b = rgb[:3]
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
-def auditing(data):
-    artifacts = HERE / 'artifacts'
+def auditing(data, artifacts):
+    sizes = {}
     move_all = {}
     inter_ratio = {}
     for ds in ('mosi', 'sims'):
         move_all[ds] = {}
+        recipients = None
         inter_mag = {}
         for c in CONDS:
             # Use the same paired recipients for all three seeds and all four corners.
             corners = []
             for s in SEEDS:
                 with np.load(artifacts / f'interventions/OnePass/{ds}/{c}/{s}.npz') as block:
-                    if not corners:
-                        pm = block['paired']
+                    pm = block['paired']
+                    if recipients is None:
+                        recipients = block['ids'][pm]
+                        sizes[ds] = len(recipients)
+                    np.testing.assert_array_equal(block['ids'][pm], recipients)
                     corners.append([block[k][pm, 4] for k in ('clean', 'A', 'V', 'AV')])
             cl, a, v, av = (np.stack(values) for values in zip(*corners))
             move_all[ds][c] = float(np.abs(av - cl).mean())
@@ -203,10 +159,10 @@ def auditing(data):
     # PANEL (a): 2x2 OPEN-L SOLID BAR CHARTS
     # =========================================================================
     cols = [
-        dict(ds='mosi', title='CMU-MOSI  (n = 685, [−3, +3])', x0=33.0, x1=136.0,
+        dict(ds='mosi', title=f"CMU-MOSI  (n = {sizes['mosi']}, [−3, +3])", x0=33.0, x1=136.0,
              mov_lim=(0.0, 0.130), mov_ticks=(0.0, 0.05, 0.10),
              err_lim=(-0.0055, 0.0245), err_ticks=(0.0, 0.01, 0.02)),
-        dict(ds='sims', title='CH-SIMS  (n = 452, [−1, +1])', x0=160.0, x1=261.0,
+        dict(ds='sims', title=f"CH-SIMS  (n = {sizes['sims']}, [−1, +1])", x0=160.0, x1=261.0,
              mov_lim=(0.0, 0.255), mov_ticks=(0.0, 0.10, 0.20),
              err_lim=(0.0, 0.118), err_ticks=(0.0, 0.05, 0.10)),
     ]
@@ -430,8 +386,8 @@ def auditing(data):
     txt(hm_label_x, cb_y + 1.0, 'Bold: CI excl. 0', size=5.95, c=INK, b=True, ha='right')
     txt(hm_label_x, cb_y + 9.5, '† Within-source', size=5.95, c=TEAL, ha='right')
 
-    end(MAIN_FIGS[1])
+    return end()
 
 def render(report):
-    architecture()
-    auditing(report)
+    pdf=auditing(report,HERE/'artifacts')
+    (HERE/'replay_outputs'/'fig2_auditing.pdf').write_bytes(pdf)
