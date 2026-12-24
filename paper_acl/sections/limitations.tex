@@ -1,0 +1,12 @@
+\section*{Limitations}\label{limitations}
+We study one frozen backbone and two languages. The inputs include supplied transcripts and precomputed features. Recognition errors, different feature extractors and unscripted interactions may change the relative value of each modality. The benchmarks also differ in label scales and annotation practices. Results on the two Chinese datasets are dependent because the later dataset incorporates earlier clips.
+
+We used CMU-MOSI and CH-SIMS during model development. Validation selection within each run cannot remove the effects of inspecting earlier test results. The source-level intervals condition on the fitted models and the chosen donors. They do not cover all sources of variation from retraining or model design. The small number of training seeds limits comparisons of run-to-run variability.
+
+Predictive entropy need not reflect the probability of error. A gate changes attention jointly with token content and context. Its magnitude alone cannot establish which cue caused a prediction. The diagnostic views share the multimodal supervision signal, and the selected examples illustrate model behavior under specific interventions.
+
+\section*{Ethical Considerations}
+Sentiment annotations describe how observers interpret a clip. They do not establish a speaker's emotional state or intent. Vocal and facial cues may be interpreted differently across languages, communities and individuals. Using these predictions to assess individuals in consequential settings would require separate validation, consent and safeguards. We use existing research datasets and report short text excerpts without reproducing faces or voices. Access and redistribution remain subject to the source datasets' terms.
+
+\paragraph{AI assistance.}
+We used AI assistants to support experimental design, code implementation, analysis and typesetting scripts, figure preparation from saved predictions, and manuscript drafting and revision.

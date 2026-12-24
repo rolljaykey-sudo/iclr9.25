@@ -1,0 +1,32 @@
+\begin{abstract}
+Multimodal sentiment analysis requires interpreting spoken words together with vocal and facial cues. When these cues disagree, a frozen language model has limited guidance on how much attention to allocate to each modality. We present CoMoR, a conflict-aware attention routing framework for multimodal sentiment analysis. CoMoR uses a shared ordinal head to estimate sentiment distributions from text, audio, and vision separately. An 18-parameter router uses their means, pairwise Wasserstein distances, and predictive entropies to adjust attention to acoustic and visual prefixes. The same frozen language model integrates the three modalities and predicts sentiment through the shared head. Across four English and Chinese benchmarks, CoMoR obtains lower mean absolute error than two reproduced language model baselines. Replacing acoustic and visual inputs with those from other videos increases error on all four datasets. Replacing sample-specific gates with constant gates has a smaller effect that varies across datasets.
+\end{abstract}
+
+\section{Introduction}
+
+An utterance such as \lq\lq Go ahead, try it'' can convey encouragement or a challenge. Its words offer limited evidence for either interpretation. The speaker's tone and facial expression can help resolve this ambiguity, but the two cues may themselves suggest different sentiments. Multimodal sentiment analysis (MSA) aims to estimate the polarity and intensity of sentiment expressed through these modalities \citep{mosi,mosei,sims,simsvtwo}.
+
+A common approach to MSA with large language models (LLMs) maps acoustic and visual features to a small number of continuous tokens \citep{mse}. A frozen LLM then processes these tokens together with the transcript. This approach preserves the language model parameters and allows a relatively small number of trainable parameters to connect the modalities. However, a similarity between a text query and a visual key does not directly indicate whether the two modalities agree on sentiment. The same expression may reinforce one utterance and contradict another.
+
+Two distinctions are relevant to this problem. First, agreement depends on the sentiment each modality supports. Similar scores can arise from concentrated predictions near neutral or from diffuse predictions spanning both polarities. Second, disagreement alone does not identify which modality is informative. A facial cue that contradicts an ambiguous utterance may be useful. A similarly large discrepancy may arise from an unrelated facial movement. A routing decision therefore needs to account for both the extent of disagreement and the uncertainty of each prediction.
+
+We present CoMoR, a conflict-aware attention routing framework for frozen LLMs. We first use the same language model and ordinal head to estimate three distributions over a common sentiment scale. We measure conflict by the distance between their cumulative distributions and uncertainty by the entropy of each distribution. A pair of logistic functions maps these quantities and the expected scores to acoustic and visual gates. Neither gate changes the transcript. Each modifies the attention paid to one modality as the language model processes the words and a short sentiment query.
+
+This design separates the information carried by a prefix from the decision to attend to it. For example, replacing a visual sequence changes both its content and its diagnostic prediction. Replacing only the gates preserves the visual sequence. We use both operations to assess the contribution of nonverbal evidence and the effect of assigning a particular pair of gates to an utterance.
+
+Our contributions are threefold.
+\begin{itemize}
+\item[$\bullet$] We introduce a prefix attention mechanism that preserves the position indices of the transcript and regulates access to acoustic and visual evidence within a frozen language model.
+\item[$\bullet$] We develop shared sentiment diagnosis and an 18-parameter router that uses ordinal disagreement and predictive uncertainty to compute two sample-specific attention biases.
+\item[$\bullet$] We evaluate CoMoR on four benchmarks with validation-based checkpoint selection. We compare architectural controls and examine how predictions change when we replace the nonverbal inputs or the routing decisions.
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Multimodal representations and interactions.}
+Tensor fusion models interactions among modalities explicitly \citep{tfn}. MulT uses directional cross-modal attention for unaligned sequences \citep{mult}. MISA separates shared and modality-specific representations \citep{misa}, while Self-MM uses self-supervised unimodal objectives \citep{selfmm}. Other approaches guide fusion with language \citep{almt}, use sentiment intensity in contrastive learning \citep{clgsi}, or disentangle and rebalance representations \citep{dlf,mdf,dbr,misr}. CoMoR keeps the text sequence intact and learns how strongly its tokens attend to nonverbal prefixes.
+
+\paragraph{Conflict and uncertainty.}
+CACR uses conflict to guide cross-reconstruction \citep{cacr}. CoRiM incorporates conflict into risk minimization for dynamic fusion \citep{corim}. CICA relates confidence-aware pretraining to attention during multimodal integration \citep{cica}. In generation, CAD addresses interference between modalities during decoding \citep{cad}. We measure disagreement over ordered sentiment outcomes before fusion. The router can use the relative uncertainty of the two views when interpreting the same distance.
+
+\paragraph{Adapting language models.}
+MSE-Adapter projects multimodal features into the input space of an LLM \citep{mse}. MGSI integrates sentiment at multiple granularities \citep{mgsi}, and SentiLLM constructs semantically aligned representations \citep{senti}. Prototype-as-Prompt and VG-TPT use sentiment prototypes and visually guided prompts, respectively \citep{proto,vg}. Our query is fixed. We learn continuous evidence tokens and read out a distribution at the final query position. Following the histogram loss approach of \citet{hl}, we train the head with probability mass assigned to adjacent outcomes. Here the distributions also provide inputs to the router.

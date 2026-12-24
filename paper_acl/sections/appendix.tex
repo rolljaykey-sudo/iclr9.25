@@ -1,0 +1,114 @@
+\section{Attention and Position Indices}\label{app:mask}
+We number valid tokens from zero and omit left padding from this count. If $i$ is the physical index after removing padding, we use the rotary position
+\begin{equation}
+ \pi(i)= i-4\,{\bf 1}[i\geq 6]-4\,{\bf 1}[i\geq 10].
+\end{equation}
+The start tokens occupy $0,1$. Audio occupies physical locations 2 through 5, and vision occupies 6 through 9. Both have logical positions 2 through 5. The first word has physical index 10 and logical index 2. Causality uses physical indices. In particular, repeated rotary positions do not introduce reverse attention edges. We exclude future keys and exclude acoustic keys for visual queries. Acoustic queries already exclude visual keys by causality. For a padded query we keep only its diagonal entry finite to avoid an undefined softmax. Valid queries never see padded keys.
+
+\paragraph{Effect of a gate.}
+Fix one attention head, its input states and a valid transcript or query position. Write $Z_0$ for the sum of exponentiated native logits over allowed start, transcript and query keys. Write $Z'_A,Z'_V$ for the corresponding sums over the two prefixes. The total attention assigned to modality $m$ is
+\begin{equation}
+ \frac{g_m Z'_m}{Z_0+g_A Z'_A+g_V Z'_V}.
+\end{equation}
+Thus the attention mass of a modality can vary across heads and words with the same gate. Scaling an input embedding instead affects the residual stream, and normalization inside the model \citep{rms} can attenuate changes to its scale.
+
+\paragraph{Text limit.}
+At layer zero the embeddings and rotary indices of all retained tokens agree between the fused and text views. Suppose the retained states agree before a block. When both gates are zero, the allowed non-prefix keys, values and logits of each retained token agree with those in the text view. The attention output, residual updates and token-wise feed-forward computation then agree. Induction over blocks gives the same final prediction in exact arithmetic. The limit follows by continuity since $Z_0>0$. The implementation uses a hard mask for a gate set to zero in this check. Finite precision and the different sequence lengths can introduce rounding differences.
+
+\section{Ordinal Targets and Gradients}\label{app:loss}
+\paragraph{Discretization.}
+Write $e_0=-1$, $e_K=1$, and $e_k=(a_{k-1}+a_k)/2$ for $0<k<K$. With $\Phi$ the standard normal cumulative distribution function and $\sigma=0.05$, let $b_k=\Phi((e_k-z)/\sigma)$. The normalized mass is
+\begin{equation}
+ q_k(z)=\frac{b_{k+1}-b_k}{b_K-b_0}.
+\end{equation}
+The terms telescope to one. Endpoint bins have half the width of interior bins. For labels at the endpoints the target mean lies inside the range. The smooth L1 term also supervises the expected score directly. It equals $r^2/(2\delta)$ for $|r|<\delta$ and $|r|-\delta/2$ otherwise, with $\delta=0.1$.
+
+\paragraph{Ordinal distance.}
+Any transport plan must move net mass $F_i(k)-F_j(k)$ across the boundary between $a_k$ and $a_{k+1}$. Matching mass in increasing order attains this bound at all boundaries, as no boundary carries flow in both directions. Multiplying the sum of absolute imbalances by $2/(K-1)$ gives the transport cost. Dividing by two yields Eq.~\ref{eq:w}.
+
+\narrow{tab_app_grad}{Direct gradient paths. A and V denote the respective encoder and projection parameters. The readout includes the layer mixture.}
+The text pass runs without gradient tracking in the backbone. For nonverbal and fused passes, gradients flow through the frozen layers to the continuous tokens. Table~\ref{tab:tab_app_grad} lists the trainable modules reached by each loss. When computing routing inputs we reuse the same hidden states. Disabling dropout in the head for this calculation does not undo dropout in the encoders.
+
+\section{Datasets and Preprocessing}\label{app:data}
+\wide{tab_app_data}{Official split sizes in clips. Sources counts distinct test video identifiers. The two widths refer to the supplied acoustic and visual feature channels. Scale is $s$.}
+We use the unaligned feature sequences in Table~\ref{tab:tab_app_data}. For each sequence we replace nonfinite entries with zero. We use the larger of the supplied length and the index of the last nonzero frame plus one, with zero-based indexing. We restrict the result to the interval from one to the stored sequence length. We estimate a mean and standard deviation for each channel over valid training frames, floor the standard deviation at $10^{-6}$, and clip standardized values to $[-5,5]$. Padded values are zero. The model requires no word-level temporal alignment.
+
+We tokenize the transcript and the query separately with the backbone tokenizer. We retain up to 512 transcript tokens. Each input begins with the native gMASK and sop tokens exactly once. The English query is \lq\lq Predict the sentiment intensity:'' and the Chinese query is shown below. Each query starts with one newline. No task-specific embedding is added to the vocabulary.
+\begin{center}
+\includegraphics[height=10pt]{figures/query.pdf}
+\end{center}
+
+\section{Training Details}\label{app:training}
+\narrow{tab_app_train}{Optimization settings for CoMoR. Rates are peak learning rates. The clip value bounds the global gradient norm.}
+The initialization is common across the four datasets apart from input widths and the empirical embedding scale. We initialize the three mixing logits to zero, the gate slopes to zero, and each gate intercept to $-\log 2$. Each gate initially equals $1/3$. The input map and convolution in the temporal encoder use dropout of 0.1 after GELU. The readout applies dropout after its hidden activation.
+
+\paragraph{Standardization.}
+For each gate coordinate, we maintain the training mean and raw second moment. We use zero mean and unit standard deviation until the first effective batch with at least two observations. This batch initializes the moments. Subsequent updates put weight 0.05 on each new batch moment. We floor the standard deviation at 0.05. We use the same snapshot for every microbatch within an update and commit new moments after the optimizer step. Evaluation uses the selected checkpoint's stored moments.
+
+\paragraph{Optimization.}
+We accumulate gradients across four microbatches and use the actual counts of examples and diagnostic views in the final update of each epoch. We warm up linearly for the first tenth of the planned steps and then apply cosine decay. Weight decay excludes biases, normalization parameters and mixing logits. We retain all training clips. The order generator is seeded separately from model initialization and shared by paired configurations. Table~\ref{tab:tab_app_train} summarizes the settings.
+
+\section{Per-Seed Results}\label{app:runs}
+\wide{tab_app_main}{CoMoR for each random seed. Valid is the selected validation MAE. All subsequent columns are test metrics. Accuracy and F1 are percentages. Dashes indicate metrics outside the corresponding evaluation protocol.}
+\wide{tab_app_paired}{Paired test MAE differences multiplied by 1,000. Negative values favor CoMoR. The adjusted intervals cover a family of eight comparisons.}
+\wide{tab_app_has}{English binary metrics including and excluding neutral labels, averaged over runs. Within each pair of columns, the same rule applies to all methods.}
+\narrow{tab_app_sd}{Sample standard deviations across CoMoR runs. Acc-2 and F1 are in percentage points.}
+Table~\ref{tab:tab_app_main} gives all selected epochs. For each dataset we train three models independently and average their metrics. We use no ensemble at inference. Table~\ref{tab:tab_app_sd} gives the standard deviations with a sample variance denominator of two. The seeds for the comparison runs of SentiLLM are 1111, 2222 and 3333. The MSE-Adapter runs additionally use 4444 and 5555. For the Chinese MISA entries, we use the comparison in \citet{senti}. We omit English binary scores for MGSI because the treatment of neutral labels is unclear. We use the saved outputs of the original validation-based MSE-Adapter training procedure, which uses its own numerical tolerance for checkpoint updates.
+
+Table~\ref{tab:tab_app_paired} compares errors with SentiLLM. We use the stored predictions at the validation MAE minimum and verify identical test label sequences in dataset order. We average absolute errors across runs of each method before pairing by clip. The intervals use the source resampling scheme in Appendix~\ref{app:intervals}. Reproductions may differ from the original reports in software, backbones and checkpoint criteria.
+
+\section{Metric Definitions}\label{app:metrics}
+In Table~\ref{tab:tab_app_has}, Non0 excludes $y=0$ and assigns positive polarity when the score is strictly positive. Has0 uses all clips and groups zero with the positive class. Both rules apply the same threshold to predictions and labels after selecting the subset. We use support-weighted class F1. On the Chinese datasets, the positive class uses scores strictly above zero and the remaining clips form the nonpositive class.
+
+For English five- and seven-class accuracy, we clip both scores to $[-2,2]$ or $[-3,3]$ and round to the nearest integer. Chinese three-class boundaries are $-0.1,0.1$. Five-class boundaries are $-0.7,-0.1,0.1,0.7$. Ties go to the lower bin. Chinese predictions and labels are clipped to $[-1,1]$. We compute the coefficient of determination as one minus the residual sum of squares divided by the total sum of squares.
+
+\section{Architectural Controls}\label{app:controls}
+\panel{tab_app_controls}{Paired MAE differences multiplied by 1,000, computed as CoMoR minus the indicated model. The reference row is identically zero. Adjusted intervals use 22 nontrivial contrasts. Counts include allocated slopes with masked inputs.}
+Table~\ref{tab:tab_app_controls} gives the paired results. We keep data, selection, initial values for common parameters, and training schedules fixed. Each run estimates its own feature statistics.
+
+\paragraph{Router inputs.}
+We remove features after standardization by setting their coordinates to zero. For the cosine control we use $(1-\cos(h_i,h_j))/2$. For the Jensen--Shannon (JS) control \citep{js}, let $M=(p_i+p_j)/2$. We use
+\begin{equation}
+ \frac{\operatorname{KL}(p_i\Vert M)+
+ \operatorname{KL}(p_j\Vert M)}{2\log 2}.
+\end{equation}
+Both alternatives replace all three conflicts, including the conflict factor in the interaction. Entropy and the remaining descriptors are unchanged.
+
+\paragraph{Heads and features.}
+The separate heads start as three copies of the fused classifier and retain shared normalization and layer weights. For feature routing we take the 256-dimensional text activation before head dropout and the four concatenated 64-dimensional pooled vectors for each nonverbal modality. The router applies a separate affine map to each detached input, concatenates the three ten-dimensional outputs and standardizes the result. Two logistic functions use all 30 coordinates. The projections and gate coefficients have $3(256+1)10+2(30+1)=7{,}772$ parameters.
+
+\paragraph{Token rotation.}
+For each token let $n$ be its fixed unit direction and $v$ its unit direction after removing the component along $n$. We replace the token with
+\begin{equation}
+ \rho\sqrt{4096}\left(n\cos(\pi g_m/2)+v\sin(\pi g_m/2)\right).
+\end{equation}
+This control uses zero additive bias with the same block mask. At zero gate the fixed direction is still visible. The dropout control removes only the channel mask applied after temporal pooling.
+
+\section{Paired Inference and Interventions}\label{app:intervals}
+\panel{tab_app_intervals}{Changes in MAE multiplied by 1,000 under fixed-checkpoint interventions. Positive values favor the original prediction. The adjusted family comprises the six contrasts on each of four datasets.}
+For each clip we take a paired difference of absolute errors and average it over seeds. We group clips by the source video identifier. In each of 20,000 draws with seed 20261213 we sample as many sources as observed, with replacement, and retain every clip of each sampled source with its multiplicity. We divide the sum of differences by the resulting number of clips. Thus longer videos retain their greater weight in the clip-level estimand.
+
+We use percentile intervals with tail probability $0.025$. As a sensitivity analysis, we also divide that tail probability by the size of each comparison family. These Bonferroni intervals depend on a small number of tail draws. They condition on the seeds and checkpoints and do not resample the training procedure. Table~\ref{tab:tab_app_intervals} reports both intervals.
+
+\paragraph{Perturbations.}
+We use a single random permutation of clips with seed 20261213 and repair assignments from the same source by exchanging donor indices. The same permutation supplies both streams for the paired replacement. For gate shuffling we average the absolute errors of ten permutations with seeds 20261213 through 20261222. For mean replacement we use the two test-split means within each run. This intervention uses no labels. We do not select a model with either intervention.
+
+\paragraph{Conflict split.}
+For each CH-SIMS clip we average $(C_{TA}+C_{TV})/2$ across the three full models. We use the validation median (approximately \num{threshold}) as a common cutoff. Clips at or above the unrounded cutoff form the higher-conflict group. Both groups are defined by model predictions and can differ in other properties.
+
+\section{Overlap and Case Selection}\label{app:overlap}
+\wide{tab_app_overlap}{CH-SIMS v2 test results grouped by membership of the clip identifier in the original CH-SIMS test split. The three seed columns give MAE.}
+We match video and segment IDs across test splits. Table~\ref{tab:tab_app_overlap} evaluates both subsets using the CH-SIMS v2 annotations. Additional IDs do not guarantee independent speakers or sources.
+
+\subsection{Illustrative examples}\label{app:cases}
+\wide{tab_app_cases}{Two CH-SIMS examples across seeds. The first column abbreviates video and segment identifiers. Mean replaces the gates with their split means. Swap AV replaces both streams with those from another source.}
+\wide{tab_app_cost}{Analytical counts of trainable parameters. The last column gives peak allocated memory in decimal GB where a two-step preflight measurement is available.}
+\wide{tab_app_baselines}{Reproduction costs from the saved run records. Memory ranges span runs within each dataset. Trainable counts exclude frozen weights and buffers.}
+Table~\ref{tab:tab_app_cases} shows the largest increase and decrease in error under mean gates for seed 1115. In the second utterance, translated as \lq\lq You still fall a little short,'' the visual prediction is positive despite a negative label. The larger visual gate coincides with a fused prediction close to zero. The other two runs predict negative sentiment.
+
+\section{Parameter and Memory Accounting}\label{app:cost}
+For input dimension $d_m$, the encoder uses $64(d_m+1)$ parameters for its input map and $64(3\cdot64+1)$ for its convolution. The queries add $4\cdot64$, and the pooled output map and normalization add $64(192+1)+128$. The two sets of four projections use $8\cdot64\cdot4096$ parameters. The layer mixture includes three pairs of normalization vectors and three scalar weights. The head uses $256(4096+1)+31(256+1)$ parameters. The attention mask adds no parameters.
+
+For MSE-Adapter, we count the recurrent encoders and their output layers, the text map, the three projection branches, their integration layer and the two output maps. We check the counts against the saved tensor sizes after excluding the rotary buffer. The result varies with the feature dimensions and the recurrent widths. For SentiLLM we take the recorded counts from each training run.
+
+Tables~\ref{tab:tab_app_cost} and~\ref{tab:tab_app_baselines} distinguish the available measurements. The preflight uses short optimization and gradient checks. The baseline peaks cover their respective run procedures and depend on sequence length, batch size and device. These records do not support a matched peak-memory or latency comparison. Frozen weights still require storage and backward computation through the nonverbal and fused passes.

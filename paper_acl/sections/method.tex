@@ -1,0 +1,101 @@
+\section{Method}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_architecture.pdf}
+\caption{Overview of CoMoR. The three diagnostic views and the fused view share one frozen language model and one ordinal head. The dashed arrow marks the stop-gradient operation. In the attention mask, rows are queries and columns are keys. Only transcript and query tokens receive a routing bias on acoustic and visual keys.}
+\label{fig:architecture}
+\end{figure*}
+\subsection{Overview and Modality Encoding}
+Given a transcript $X_T$, acoustic features $X_A$, and visual features $X_V$, we estimate a sentiment score $y\in[-s,s]$. We use $s=3$ for the English datasets and $s=1$ for the Chinese datasets. Figure~\ref{fig:architecture} shows the three steps of CoMoR. We first estimate sentiment from each modality separately. We then use the three distributions to infer two gates. Finally, we apply these gates inside the attention layers of the same frozen LLM.
+
+\paragraph{Nonverbal tokens.}
+Audio and vision have separate encoders. For $m\in\{A,V\}$, a linear projection with GELU maps each valid frame to 64 dimensions. A residual one-dimensional convolution of width three incorporates local context. We mask padded frames after each operation. Let $H_m$ denote the resulting sequence of valid states. Four learned queries $q_{mj}$ pool the sequence,
+\begin{equation}
+u_{mj}=\operatorname{softmax}
+\left(q_{mj}^{\top}H_m^{\top}/\sqrt{64}\right)H_m .
+\end{equation}
+Each query can attend to a different part of the clip. We concatenate its output with the channel-wise mean and standard deviation of $H_m$. A linear map followed by layer normalization gives a 64-dimensional vector $e_{mj}$.
+
+We apply channel dropout to the four vectors of each modality with a common mask across positions. A separate bias-free matrix $P_{mj}$ projects each resulting vector $\tilde e_{mj}$ to the LLM width. We match the root mean square (RMS) of these tokens to the empirical scale $\rho$ of training text embeddings,
+\begin{equation}
+Z_{mj}=\rho\,\frac{P_{mj}\tilde e_{mj}}
+ {\operatorname{RMS}(P_{mj}\tilde e_{mj})+10^{-6}} .
+\end{equation}
+We reuse the same $Z_m$ in diagnosis and integration. Text retains its original token order and embedding lookup.
+
+\subsection{Shared Sentiment Diagnosis}
+Let $S$ denote the two native start tokens and $Q$ a short sentiment query. The diagnostic inputs are $[S,X_T,Q]$, $[S,Z_A,Q]$, and $[S,Z_V,Q]$. The frozen LLM processes each input separately. We batch the two nonverbal views together.
+
+For view $m$, let $h_m^\ell$ be the state of the last query token at layer $\ell$. We use the final normalized output for layer 28. For $\mathcal D=\{19,26,28\}$, the shared representation is
+\begin{equation}
+ h_m=\sum_{\ell\in\mathcal D}
+ \alpha_\ell\operatorname{LN}_\ell(h_m^\ell),
+ \quad \alpha=\operatorname{softmax}(\beta).
+\end{equation}
+Each layer has its own normalization parameters. The layer weights and normalizations are shared across views. A two-layer head $D$ with a 256-dimensional hidden layer and GELU returns logits over $K=31$ anchors $a_k=-1+2k/(K-1)$, indexed from zero. We compute
+\begin{equation}
+\begin{aligned}
+ p_m &= \operatorname{softmax}(D(h_m)),\\
+ \mu_m &= \sum_{k=0}^{K-1} a_k p_{mk}.
+\end{aligned}
+\end{equation}
+The diagnostic score is $s\mu_m$. All three views predict the same utterance label. Hence $p_A$, for example, summarizes the sentiment the model predicts from audio alone. It need not coincide with a human judgment of vocal affect.
+
+\subsection{Conflict- and Uncertainty-Aware Attention Routing}
+For two views $i,j$, we measure conflict by the one-dimensional Wasserstein distance divided by the support width. Writing $F_i(k)=\sum_{t=0}^k p_{it}$, we obtain
+\begin{equation}
+ C_{ij}=\frac{1}{K-1}\sum_{k=0}^{K-2}|F_i(k)-F_j(k)|.
+ \label{eq:w}
+\end{equation}
+The distance increases with the number of intervals across which probability mass must move. For example, shifting a point mass by one interval costs $1/30$, whereas moving it between endpoints costs one. We use normalized predictive entropy
+\begin{equation}
+ U_i=-\frac{1}{\log K}\sum_k p_{ik}\log p_{ik}
+\end{equation}
+to describe the spread of a prediction. Both quantities lie in $[0,1]$. Entropy can be low even when a prediction is incorrect.
+
+For $m\in\{A,V\}$, we form an eight-dimensional vector
+\begin{equation}
+\begin{aligned}
+\phi_m=(&\mu_T,\mu_m,|\mu_T|,U_T,U_m,\\
+        &C_{Tm},C_{AV},C_{Tm}(U_T-U_m)).
+\end{aligned}
+\end{equation}
+The interaction allows the response to text--modality conflict to vary with relative uncertainty. Both gates observe the same audio--vision disagreement. We standardize each coordinate using training statistics, denoted by $\mathcal N_m$, and compute
+\begin{equation}
+g_m=\operatorname{sigmoid}
+ \left(b_m+\theta_m^\top\mathcal N_m(\phi_m)\right).
+\label{eq:gate}
+\end{equation}
+The two biases and sixteen slopes are the only trainable routing parameters. The gates are independent in the sense that they have no sum constraint. Both can be high when both modalities are useful. We impose no sign constraint on the effect of conflict.
+
+\subsection{Routed Multimodal Integration}
+The fused input is $[S,Z_A,Z_V,X_T,Q]$. Both sets of nonverbal tokens precede the transcript, so every word can attend to them. Within each set, attention is causal. We block attention between the two sets to prevent information from one modality from reaching the transcript through the other.
+
+\paragraph{Positions.}
+We distinguish physical order from the indices used in rotary position embeddings \citep{rope}. The two start tokens occupy indices 0 and 1. Audio, vision, and the transcript each start at index 2. The query immediately follows the transcript in its index sequence. Thus inserting the two prefixes preserves every relative position among the start tokens, transcript, and query.
+
+\paragraph{Attention bias.}
+Let $\mathcal E$ contain the permitted causal edges, with padding and cross-prefix edges excluded. Let $R$ index the transcript and query and $I_m$ index prefix $m$. For query position $i$ and key position $j$, we add the same bias to every head at every layer,
+\begin{equation}
+ B_{ij}=
+ \begin{cases}
+ -\infty &(i,j)\notin\mathcal E,\\
+ \log g_m &i\in R,\ j\in I_m,\\
+ 0 &\text{otherwise}.
+ \end{cases}
+ \label{eq:bias}
+\end{equation}
+For native attention logits $L_{ij}$, the weights are $\operatorname{softmax}_j(L_{ij}+B_{ij})$. This multiplies the unnormalized attention mass of each prefix by its gate. The resulting attention also depends on the content of the keys and the other permitted tokens. As both gates approach zero, the remaining computation on $[S,X_T,Q]$ reduces to the text view (Appendix~\ref{app:mask}). We apply the same readout to the fused state to obtain $p_F$ and return $\hat y=s\mu_F$.
+
+\subsection{Training Objective and Gradient Flow}
+We normalize the label as $z=y/s$. Following HL-Gauss \citep{hl}, we discretize a Gaussian centered at $z$ with standard deviation 0.05 on the anchor grid. Let $q(z)$ denote the resulting normalized bin masses. The loss for each view is
+\begin{equation}
+ \mathcal B_m=\ell_{0.1}(\mu_m-z)
+ -0.2\sum_k q_k(z)\log p_{mk}.
+\end{equation}
+Here $\ell_{0.1}$ is the smooth L1 loss with transition at $0.1$. We optimize the four views jointly,
+\begin{equation}
+ \mathcal L=\mathcal B_F+
+ \frac{0.3}{3}\sum_{m\in\{T,A,V\}}\mathcal B_m .
+\end{equation}
+We stop gradients through the diagnostic features in Eq.~\ref{eq:gate}. During training, we disable head dropout when computing these features and retain it for the supervised predictions. The fused loss trains the gates through Eq.~\ref{eq:bias} and updates the nonverbal encoders through their tokens. The LLM weights remain frozen throughout.

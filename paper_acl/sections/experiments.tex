@@ -1,0 +1,89 @@
+\section{Experiments}
+\subsection{Experimental Setup}
+\paragraph{Datasets and metrics.}
+We use the official splits of CMU-MOSI \citep{mosi}, CMU-MOSEI \citep{mosei}, CH-SIMS \citep{sims}, and CH-SIMS v2 \citep{simsvtwo}. We report mean absolute error (MAE), Pearson correlation (Corr), binary accuracy (Acc-2), and support-weighted F1. The English binary metrics exclude neutral labels (Non0). We also give results including neutral labels (Has0) in Appendix~\ref{app:metrics}. Both Chinese datasets use all clips.
+
+\begin{table*}[!t]
+\centering
+\tabfile{tab1_main}
+\caption{Test results. Lower MAE and higher Corr, Acc-2 and F1 are better. Bold and underline mark the best and second best available means in each column. Acc-2 and F1 are percentages.}
+\label{tab:main}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize
+The first block gives reported scores, including MMSA results. Dashes denote unavailable or unverified entries. The second block gives local reproductions. Our English comparisons use Non0 on both datasets. With Has0, CoMoR obtains \num{moseihasacc}/\num{moseihasf} on CMU-MOSEI (Table~\ref{tab:tab_app_has}, Appendix~\ref{app:runs}). Published protocols may differ.
+\end{minipage}
+\end{table*}
+
+\paragraph{Implementation.}
+We freeze ChatGLM3-6B-base \citep{glm} in BF16 and train the added modules in FP32 using AdamW \citep{adam}. We use a batch size of 16 for up to 25 epochs and stop after six epochs without improvement. We select the earliest checkpoint attaining the lowest unrounded validation MAE. We apply dropout to pooled channels and hidden activations. We do not drop modalities or augment the inputs. Appendices~\ref{app:loss}--\ref{app:training} describe the training procedure.
+
+We developed the model on CMU-MOSI and CH-SIMS. Test results from earlier runs on these datasets were visible during development. We fixed the architecture and training settings before running CMU-MOSEI and CH-SIMS v2. The latter extends CH-SIMS and shares test clips with it. See Appendix~\ref{app:overlap} for the overlap analysis.
+
+\paragraph{Baselines.}
+We take the available TFN, MulT, MISA and Self-MM results from MMSA \citep{mmsa}. Other published rows use the respective reports. We reproduce MSE-Adapter on ChatGLM3 and SentiLLM on Qwen-1.8B and Qwen2.5-7B. We use five runs for MSE-Adapter and three for SentiLLM and CoMoR. For SentiLLM, we use only predictions from checkpoints selected by validation MAE.
+
+\paragraph{Statistical comparisons.}
+We first compute each metric for each seed, then report its arithmetic mean. For each test clip we average paired differences in absolute error across runs. Several clips can come from the same video. We therefore resample source videos and keep all associated clips together. We use 20,000 draws to construct percentile intervals. These intervals quantify variation across test sources conditional on the trained models. We report seed variation separately. Appendix~\ref{app:intervals} gives the resampling procedure and the families used for multiple comparisons.
+
+\subsection{Main Results}
+\wide{tab2_controls}{Architectural controls. Each row is trained separately with the same three seeds. We report mean MAE with sample standard deviation, mean Corr, and mean Acc-2 and F1 in percent.}
+Table~\ref{tab:main} reports the mean over runs. CoMoR obtains MAEs of \num{mosifull} and \num{moseifull} on CMU-MOSI and CMU-MOSEI and \num{simsfull} and \num{simsv2full} on CH-SIMS and CH-SIMS v2. These are the lowest MAEs among the methods in the table. The differences from the 7B SentiLLM reproduction are \num{mosigain}, \num{moseigain}, \num{simsgain}, and \num{simsv2gain}, respectively. The larger differences occur on the two Chinese datasets.
+
+The source-level intervals for the comparison with SentiLLM (7B) exclude zero on CMU-MOSEI, CH-SIMS and CH-SIMS v2. The interval on CMU-MOSI includes zero (Appendix~\ref{app:runs}). CMU-MOSI has fewer independent source videos and shows more variation across runs. Its MAE standard deviation is \num{mosisd}, compared with \num{moseisd} on CMU-MOSEI.
+
+The two datasets evaluated after fixing the model give a further check on the training recipe. On CMU-MOSEI, the selected epoch varies across seeds even though the test MAEs are close. On CH-SIMS v2, we separately identify clips whose video and segment identifiers do not occur in the CH-SIMS test set. CoMoR obtains an MAE of \num{extra} on this subset. These results use the same models that we evaluate on the full test split.
+
+The ordering varies with the metric. On CMU-MOSEI, CoMoR improves on the reproduced methods under Non0. Including neutral labels changes the comparison with MSE-Adapter. CICA reports higher binary accuracy and F1 on all four datasets. These comparisons involve different training procedures and, in some cases, different backbones. We therefore examine individual design choices under a common training protocol.
+
+
+\wide{tab3_interventions}{Change in MAE multiplied by 1,000 at fixed checkpoints. Positive values indicate higher error after the intervention. $T-F$ compares the text view with the fused view. The last two rows partition CH-SIMS using the validation median of text--nonverbal conflict.}
+\subsection{Architectural Controls}
+Table~\ref{tab:tab2_controls} compares CoMoR with eleven controls. Fixed gates use the initial value $1/3$. Learned constants retain one trainable bias per modality. Removing conflict or entropy also removes their interaction. Removing both retains the three expectation features in Eq.~\ref{eq:gate}. Appendix~\ref{app:controls} specifies the remaining controls and their parameter counts.
+
+\paragraph{Shared diagnosis and routing.}
+On CMU-MOSI, learned constants obtain an MAE of \num{mosiglobal} and separate heads obtain \num{mosiindependent_heads}. Both are lower than the full model's \num{mosifull}. On CH-SIMS, the shared head obtains lower mean MAE than separate heads and feature routing. Removing entropy improves MAE to \num{simsno_uncertainty}, while CoMoR achieves the highest mean Acc-2 and F1 among these controls. The sample standard deviation of its MAE is \num{simssd}. With three seeds, differences in dispersion are descriptive.
+
+\paragraph{Conflict and uncertainty.}
+Removing both quantities leaves a router that can still condition on the direction and magnitude of sentiment. The resulting MAE is \num{mosino_cu} on CMU-MOSI and \num{simsno_cu} on CH-SIMS. Removing just one quantity gives a different ordering. For instance, on CH-SIMS removing conflict alone reduces the mean error while increasing its variation across seeds. The effect of a descriptor thus depends on which other inputs the router retains.
+
+The choice of distance also matters for the interpretation of disagreement. Cosine distance compares hidden states before the ordinal head. Jensen--Shannon divergence compares the output distributions but is invariant to a common permutation of their bins. The Wasserstein distance distinguishes nearby and distant shifts on the sentiment scale. This property motivates its use, although JS divergence gives lower mean error on both development datasets.
+
+\paragraph{Prefix integration.}
+We compare the attention bias with rotating each token towards a fixed direction by an amount determined by its gate. The attention bias gives lower mean MAE on CMU-MOSI and higher mean MAE on CH-SIMS. Removing post-pooling channel dropout increases MAE on both datasets for all three seeds. Only the CH-SIMS difference for this control excludes zero after correction across the 22 comparisons (Appendix~\ref{app:controls}).
+
+
+\subsection{Multimodal and Routing Interventions}
+We hold the selected model fixed and change either the inputs or the gates (Table~\ref{tab:tab3_interventions}). We first compare the text diagnosis with the fused score. Both share parameters learned during multimodal training. We then replace audio, vision, or both with the corresponding inputs of a clip from another source video and recompute the gates. For the joint swap, both sequences come from the same donor.
+
+\paragraph{Dependence on nonverbal content.}
+The two comparisons answer different questions. The text view removes both prefixes and retains the shared head. A joint swap preserves the correspondence between audio and vision but breaks their link to the utterance. As a result, a donor can be less informative than having no nonverbal input. On CH-SIMS, the joint replacement increases error by more than the difference between the text and fused predictions. The reverse holds on CMU-MOSI.
+
+Fused predictions have lower mean error than text predictions on all four datasets. Joint replacement increases MAE by \num{mosiswap} on CMU-MOSI and \num{simsswap} on CH-SIMS. The source-clustered interval for this increase includes zero on CMU-MOSI. Visual replacement has a larger mean effect than acoustic replacement on each dataset. A swap disrupts cross-modal correspondence and may produce unusual inputs, so its effect depends on the donor as well as the model.
+
+\paragraph{Dependence on gate assignment.} To isolate gate assignment, we shuffle the pairs of gates across clips or replace them with their split means. We keep all tokens unchanged. Both changes have smaller effects than joint replacement. Training a model with constant gates also allows its encoder and head to adapt to that restriction. This distinction helps interpret the results on CMU-MOSI. Learning two constants throughout training reduces mean MAE relative to CoMoR, whereas substituting the mean gates at inference changes MAE by less than one thousandth.
+
+The intervals for overall shuffling and mean replacement include zero on every dataset (Appendix~\ref{app:intervals}). The evidence for using nonverbal content is stronger than that for a consistent gain from sample-specific routing.
+
+\paragraph{Disagreement within CH-SIMS.}
+For each clip we compute the average of the two distances from text, then average across seeds. We divide the test clips at the corresponding validation median. The increase under joint replacement is \num{higherswap} in the higher-conflict group and \num{lowerswap} in the lower-conflict group. The visual replacement accounts for a larger change in the higher-conflict group, while acoustic replacement has a smaller effect there. Shuffling raises MAE in the lower- and higher-conflict groups by \num{lowerShuffle} and \num{higherShuffle}, respectively. This difference is small relative to the effect of replacing visual inputs.
+
+The difference between text and fused errors is also larger in the higher-conflict group. A large disagreement can arise because the text view is inaccurate, which leaves more room for the fused prediction to improve. We therefore use the split to describe where predictions change. It cannot establish a causal effect of conflict on the benefit of routing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_case_study.pdf}
+\caption{A CH-SIMS utterance translated as \lq\lq Go ahead, try it.'' We show diagnostic expectations, entropies and gates for one run. The lower panel compares predictions on the same sentiment scale.}
+\label{fig:case}
+\end{figure}
+\subsection{Case Study and Parameter Efficiency}
+Figure~\ref{fig:case} illustrates a case in which audio and vision support opposite sentiments. The text prediction is close to neutral. The visual gate exceeds the acoustic gate. The fused prediction is $+\num{exampleprediction}$. Replacing the gates with their means changes the prediction to $\num{examplemean_gate}$. Appendix~\ref{app:cases} shows its variation across seeds and an example where the same intervention reduces error.
+
+The two nonverbal predictions in Figure~\ref{fig:case} have similar magnitudes and relatively low entropies. The text prediction is more diffuse. Selecting the modality with the lowest entropy would favor audio in this case. The learned router gives a larger gate to vision, even though its entropy is slightly higher. The two gates also depend on the discrepancy between modalities. In this example the distance between the distributions is \num{exampleC_AV} on a scale from zero to one. Substituting both streams from a different clip gives a prediction of $\num{exampleswap_AV}$.
+
+In another utterance, translated as \lq\lq You still fall a little short,'' the visual view also supports a positive prediction and receives a larger gate. Here the reference label is $\num{failurelabel}$. Mean gates move the prediction from $+\num{failureprediction}$ to $\num{failuremean_gate}$, closer to the label. These two cases were selected from the same run for the largest changes in opposite directions under gate replacement. They show why the direction of an individual change cannot be inferred from the size of the visual gate.
+
+\paragraph{Cost.} The text diagnosis uses a forward pass without storing a gradient graph. The two short nonverbal sequences share a second batched pass. A third pass processes the complete input. The two diagnostic passes can be computed independently, but the fused pass uses both of their outputs. This dependency adds inference latency even though the logistic functions themselves are small.
+
+CoMoR trains \num{minimum}--\num{maximum} million parameters. The eight projections account for \num{projectM} million of them. Each projection maps 64 channels to the width of the backbone. Sharing the ordinal head avoids duplicating the largest readout matrix for the three diagnostic views. The router adds 18 parameters. Inference requires separate diagnostic and fused evaluations of the LLM. Appendix~\ref{app:cost} reports parameter counts and memory measurements.
+
+\section{Conclusion}
+We presented CoMoR, which uses a shared ordinal sentiment space to route nonverbal evidence inside a frozen language model. CoMoR obtains lower mean absolute error than the reproduced baselines on four benchmarks. Replacing nonverbal inputs increases mean error more than changing the routing decisions. The relative performance of adaptive and constant gates varies with the dataset and metric.\label{endbody}

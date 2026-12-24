@@ -1,0 +1,33 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage[T1]{fontenc}
+\usepackage{times,graphicx,amsmath,booktabs}
+\usepackage{microtype}
+\usepackage{url}
+\DeclareFontShape{OT1}{cmr}{bx}{n}{<-7.5>cmbx7<7.5-8.5>cmbx8<8.5->cmbx10}{}
+\newsavebox{\tabbox}
+\newcommand{\rowsep}{1.08}
+\newcommand{\panel}[2]{\begin{table*}[p]\centering\renewcommand{\rowsep}{1.02}\tabfile{#1}\caption{#2}\label{tab:#1}\end{table*}}
+\newcommand{\tabfile}[1]{\par\begingroup\centering\normalfont\unboldmath\footnotesize
+  \setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{\rowsep}%
+  \sbox{\tabbox}{\input{tables/#1.tex}\unskip}%
+  \typeout{Display #1 width \the\wd\tabbox, limit \the\linewidth}%
+  \ifdim\wd\tabbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\tabbox}}\else\usebox{\tabbox}\fi\par\endgroup}
+\newcommand{\wide}[2]{\begin{table*}[!t]\centering\tabfile{#1}\caption{#2}\label{tab:#1}\end{table*}}
+\newcommand{\narrow}[2]{\begin{table}[t]\centering\tabfile{#1}\caption{#2}\label{tab:#1}\end{table}}
+\newcommand{\num}[1]{\csname result#1\endcsname}
+\input{tables/numbers}
+\title{CoMoR: Conflict-Aware Attention Routing for\\Multimodal Sentiment Analysis}
+\author{Anonymous ACL submission}
+\begin{document}
+\maketitle
+\input{sections/intro}
+\input{sections/method}
+\input{sections/experiments}
+\clearpage
+\input{sections/limitations}
+\bibliography{references}
+\clearpage
+\appendix
+\input{sections/appendix}
+\end{document}
