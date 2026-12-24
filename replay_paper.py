@@ -363,7 +363,40 @@ def polarity_contrast(d,ids,losses,signs):
     print(key,expected)
     return key,answer
 
-def reconstruct(d,blocks,p):
+def check_fields(actual, reference, path):
+    """Reject missing or extra fields as well as numerical drift."""
+    if isinstance(actual, dict):
+        assert actual.keys() == reference.keys(), (path, actual.keys() ^ reference.keys())
+        for k, value in actual.items():
+            check_fields(value, reference[k], f'{path}.{k}')
+    else:
+        np.testing.assert_allclose(actual, reference, rtol=0, atol=1e-12,
+                                   equal_nan=False, err_msg=path)
+
+def direct_reliance(d, primary):
+    """Table 9A uses complete recipients, including CH-SIMS singleton sources."""
+    direct = [read(f'direct/{d}_{s}') for s in SEEDS]
+    for blocks in (primary, direct):
+        for b in blocks:
+            for k in ('ids', 'ix', 'donor', 'y'):
+                np.testing.assert_array_equal(b[k], primary[0][k])
+    ids = primary[0]['ids']
+    result = dict(n=len(ids))
+    costs = {}
+    for name, blocks in [('OnePass', primary), ('Direct', direct)]:
+        _, y, p, w, mixed, residual = collate(blocks)
+        assert residual < 1e-12 and (w == w[:1]).all()
+        costs[name] = abs(p['AV'][:,:,4] - y) - abs(p['clean'][:,:,4] - y)
+        result[name] = dict(delta_mae=float(costs[name].mean()), w_TAV=float(w[0,3]),
+                            mean_abs_I_TAV=float(abs(mixed[:,:,3]).mean()),
+                            mean_abs_I_F=float(abs(mixed[:,:,4]).mean()))
+    # Pair the two changes in error before averaging seeds and resampling sources.
+    gap = ci(ids, costs['Direct'] - costs['OnePass'])
+    gap['groups'] = len(np.unique(source(ids)))
+    result['direct_minus_onepass'] = gap
+    return result
+
+def reconstruct(d,blocks,p,cross_mixed):
     """Use the four clean scores with each fallback, including inactive weights."""
     w=np.stack([b['weights'] for b in blocks])
     assert np.all(w==w[:1])
@@ -385,15 +418,35 @@ def reconstruct(d,blocks,p):
     assert max(shifts)==0
     assert result['max_score_residual']<1e-12 and result['max_mixed_residual']<1e-12
     assert round(result['mean_abs_mixed'],5)==dict(mosi=.15567,sims=.10601)[d]
-    if d=='mosi': assert w[0,0,1]==0 and w[0,2,1]==1
+    if d=='mosi':
+        assert w[0,0,1]==0 and w[0,2,1]==1
+        # Restrict the full-input simplex by availability, even when the
+        # deployed fallback assigns zero to an otherwise feasible head.
+        feasible=np.array([[set(path).isdisjoint(removed) for path in ('T','TA','TV','TAV')]
+                           for removed in ('','A','V','AV')])
+        restricted=w[:,:1,:]*feasible
+        mass=restricted.sum(axis=2,keepdims=True)
+        assert (mass>0).all() and cross_mixed>0
+        corners=(restricted/mass) @ heads.transpose(0,2,1)
+        close(corners[:,0],actual[:,0])
+        close(corners[:,2],corners[:,3])
+        value=float(abs(mixed(corners)).mean())
+        result['renormalized']=dict(mean_abs_mixed=value,over_cross=float(value/cross_mixed))
     ref=REF['track_y']['deletion'][d]
     assert result.keys()==ref.keys()
-    for k,value in result.items(): close(value,ref[k],0 if k!='mean_abs_mixed' else 1e-12)
-    print(DS[d],'deletion reconstructed',result)
+    for k,value in result.items():
+        if k=='renormalized':
+            check_fields(value,ref[k],'deletion.mosi.renormalized')
+            print(f"MOSI renormalized deletion |I| {value['mean_abs_mixed']:.5f} "
+                  f"({value['over_cross']:.1f}x cross-source)")
+        else:
+            close(value,ref[k],0 if k!='mean_abs_mixed' else 1e-12)
+    print(f"{DS[d]} fallback deletion |I| {result['mean_abs_mixed']:.5f}, "
+          f"max reconstruction error {result['max_score_residual']:.3g}")
     return result
 
 def interventions():
-    checks=dict(deletion={},sign_effects={},restored_changes={})
+    checks=dict(deletion={},sign_effects={},restored_changes={},direct_reliance={})
     table = 'tab_interventions_main'
     panel_a,panel_b=external_replay.table4_panels((ART/(table+'.tex')).read_text())
     assert panel_a+panel_b==CELLS[table]
@@ -405,6 +458,7 @@ def interventions():
         refs = {(r['model'],r['dataset'],r['condition'],r['mode']):r for r in csv.DictReader(f)}
     for col,d in enumerate(PAIR):
         primary = [read(f'primary/{d}_{s}') for s in SEEDS]
+        checks['direct_reliance'][d] = direct_reliance(d, primary)
         all_ids = primary[0]['ids']
         _,groups,counts = np.unique(source(all_ids),return_inverse=True,return_counts=True)
         keep = counts[groups]>1
@@ -457,7 +511,7 @@ def interventions():
                         targets=np.stack([b['y'][b['donor'][b['paired']]] for b in blocks])
                         signs[c]=np.sign(targets*y)
                     if c==DELETE:
-                        checks['deletion'][d]=reconstruct(d,blocks,p)
+                        checks['deletion'][d]=reconstruct(d,blocks,p,interaction[CROSS])
                     movement[d][c] = float(abs(p['AV'][:,:,4]-f[:,:,4]).mean())
                     label={CROSS:'Cross-source',WITHIN:'Within-source',ZERO:'Fixed zeroing',DELETE:'Availability deletion'}[c]
                     check(table,index[label],1+3*col,[f'{magnitude:.5f}',sci(res) if c!=DELETE else '--',interval(q)])
@@ -511,6 +565,11 @@ def interventions():
         contrast = ci(ids,losses[CROSS]-losses[WITHIN],REF['track_y']['cross_minus_within'][d])
         check(table,index['Cross $-$ within'],1+3*col,['','',interval(contrast)])
         print(DS[d],'cross minus within',interval(contrast).replace('$',''))
+    check_fields(checks['direct_reliance'], REF['track_y']['direct_reliance'], 'direct_reliance')
+    for d, row in checks['direct_reliance'].items():
+        gap = row['direct_minus_onepass']
+        print(f"{DS[d]} cross-source AV cost, Direct minus OnePass "
+              f"(n={row['n']}, {gap['groups']} sources): {interval(gap).replace('$','')}")
     return checks
 
 def records():
