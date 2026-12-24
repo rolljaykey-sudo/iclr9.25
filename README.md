@@ -1,6 +1,6 @@
 # OnePass: Verifiable Single-Pass Multimodal Auditing
 
-**Tracing How Audio and Vision Affect Multimodal Sentiment Predictions with OnePass**
+**Auditing How Audio and Vision Shape Multimodal Sentiment Predictions with OnePass**
 
 This branch contains the complete implementation, frozen per-clip evaluation artifacts, CPU mechanism verifier, and table/figure replay suite for **OnePass**.
 
